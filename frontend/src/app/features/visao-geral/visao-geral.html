@@ -1,5 +1,26 @@
 <div class="page">
-  <app-page-header titulo="Visão geral" [descricao]="'Resumo de ' + mesAtual">
+  <app-page-header titulo="Visão geral" [sobretitulo]="saudacao()">
+    <div class="month-picker" role="group" aria-label="Mês exibido">
+      <button type="button" class="month-picker__btn" aria-label="Mês anterior" (click)="mudarMes(-1)">
+        <app-icon nome="anterior" [tamanho]="16" />
+      </button>
+      <span class="month-picker__label" aria-live="polite">
+        <app-icon nome="calendario" [tamanho]="15" />
+        {{ nomeMesTitulo() }}
+      </span>
+      <button
+        type="button"
+        class="month-picker__btn"
+        aria-label="Próximo mês"
+        [disabled]="ehMesAtual()"
+        (click)="mudarMes(1)"
+      >
+        <app-icon nome="proximo" [tamanho]="16" />
+      </button>
+    </div>
+    @if (!ehMesAtual()) {
+      <button type="button" class="btn btn--ghost btn--sm" (click)="irParaMesAtual()">Mês atual</button>
+    }
     <a class="btn btn--primary" routerLink="/transacoes" [queryParams]="{ nova: 1 }">
       <app-icon nome="plus" />
       Nova transação
@@ -8,14 +29,22 @@
 
   @switch (estado()) {
     @case ('carregando') {
-      <div class="kpi-grid" aria-busy="true" aria-label="Carregando resumo">
-        @for (i of [1, 2, 3, 4]; track i) {
-          <div class="kpi">
-            <span class="skeleton" [style.width.%]="40"></span>
-            <span class="skeleton skeleton--lg" [style.width.%]="65"></span>
-            <span class="skeleton" [style.width.%]="50"></span>
-          </div>
-        }
+      <div class="overview" aria-busy="true" aria-label="Carregando resumo">
+        <div class="hero-card hero-card--skeleton">
+          <span class="skeleton skeleton--hero" [style.width.px]="120"></span>
+          <span class="skeleton skeleton--hero skeleton--lg" [style.width.px]="240"></span>
+        </div>
+        <div class="stats">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="stat">
+              <span class="skeleton" [style.width.%]="40"></span>
+              <span class="skeleton skeleton--lg" [style.width.%]="65"></span>
+              <span class="skeleton" [style.width.%]="50"></span>
+            </div>
+          }
+        </div>
+        <div class="card overview__wide"><div class="chart-skeleton"></div></div>
+        <div class="card overview__narrow"><div class="chart-skeleton"></div></div>
       </div>
     }
 
@@ -41,49 +70,140 @@
           </app-empty-state>
         </section>
       } @else {
-        <section class="kpi-grid" aria-label="Indicadores do mês">
-          <div class="kpi">
-            <span class="kpi__label">Saldo em contas</span>
-            <span class="kpi__value num" [class.negative]="saldoTotal() < 0">
-              {{ saldoTotal() | currency: 'BRL' }}
-            </span>
-            <span class="kpi__meta">Considera apenas lançamentos pagos</span>
-          </div>
-          @if (resumo(); as r) {
-            <div class="kpi">
-              <span class="kpi__label">Entradas no mês</span>
-              <span class="kpi__value num">{{ r.totalEntradas | currency: 'BRL' }}</span>
-              <span class="kpi__meta">{{ lancamentos(r.quantidadeEntradas) }}</span>
+        <div class="overview" [class.overview--atualizando]="atualizando()" [attr.aria-busy]="atualizando()">
+          <!-- Patrimônio: o único número em destaque da tela. -->
+          <section class="hero-card" aria-labelledby="patrimonio-titulo">
+            <div class="hero-card__main">
+              <h2 class="hero-card__label" id="patrimonio-titulo">Patrimônio total</h2>
+              <p class="hero-card__value num">{{ saldoTotal() | currency: 'BRL' }}</p>
+              <p class="hero-card__meta">
+                Saldo de {{ contas().length }} {{ contas().length === 1 ? 'conta' : 'contas' }} hoje ·
+                considera apenas lançamentos pagos
+              </p>
             </div>
-            <div class="kpi">
-              <span class="kpi__label">Saídas no mês</span>
-              <span class="kpi__value num">{{ r.totalSaidas | currency: 'BRL' }}</span>
-              <span class="kpi__meta">
-                @if (r.quantidadeSaidasPendentes) {
-                  {{ r.saidasPendentes | currency: 'BRL' }} ainda a pagar
-                } @else {
-                  {{ lancamentos(r.quantidadeSaidas) }}, todos pagos
-                }
-              </span>
-            </div>
-            <div class="kpi">
-              <span class="kpi__label">Resultado do mês</span>
-              <span
-                class="kpi__value num"
-                [class.positive]="r.resultado > 0"
-                [class.negative]="r.resultado < 0"
-              >
-                {{ r.resultado | currency: 'BRL' }}
-              </span>
-              <span class="kpi__meta">Entradas menos saídas</span>
-            </div>
-          }
-        </section>
+            <ul class="hero-card__accounts">
+              @for (c of contas(); track c.contaId) {
+                <li class="hero-account">
+                  <span class="hero-account__icon"><app-icon [nome]="iconeConta(c.tipoConta)" [tamanho]="16" /></span>
+                  <span class="hero-account__text">
+                    <span class="hero-account__name">{{ c.nome }}</span>
+                    <span class="hero-account__type">{{ rotuloTipoConta(c.tipoConta) }}</span>
+                  </span>
+                  <span class="hero-account__value num">{{ c.saldoAtual | currency: 'BRL' }}</span>
+                </li>
+              }
+            </ul>
+          </section>
 
-        <div class="dashboard-grid">
-          <section class="card">
+          @if (resumo(); as r) {
+            <section class="stats" [attr.aria-label]="'Indicadores de ' + nomeMes()">
+              <div class="stat">
+                <div class="stat__top">
+                  <span class="stat__label">Entradas</span>
+                  <span class="stat__chip stat__chip--entradas"><app-icon nome="entrada" [tamanho]="16" /></span>
+                </div>
+                <span class="stat__value num">{{ r.totalEntradas | currency: 'BRL' }}</span>
+                <span class="stat__meta">
+                  @if (variacoes().entradas; as v) {
+                    <span class="delta" [class.delta--bom]="v.favoravel" [class.delta--ruim]="!v.favoravel">
+                      {{ v.sentido === 'alta' ? '↑' : v.sentido === 'baixa' ? '↓' : '→' }}
+                      {{ v.percentual | number: '1.0-1' }}%
+                    </span>
+                    {{ comparacao() }}
+                  } @else {
+                    {{ lancamentos(r.quantidadeEntradas) }}
+                  }
+                </span>
+              </div>
+
+              <div class="stat">
+                <div class="stat__top">
+                  <span class="stat__label">Saídas</span>
+                  <span class="stat__chip stat__chip--saidas"><app-icon nome="saida" [tamanho]="16" /></span>
+                </div>
+                <span class="stat__value num">{{ r.totalSaidas | currency: 'BRL' }}</span>
+                <span class="stat__meta">
+                  @if (variacoes().saidas; as v) {
+                    <span class="delta" [class.delta--bom]="v.favoravel" [class.delta--ruim]="!v.favoravel">
+                      {{ v.sentido === 'alta' ? '↑' : v.sentido === 'baixa' ? '↓' : '→' }}
+                      {{ v.percentual | number: '1.0-1' }}%
+                    </span>
+                    {{ comparacao() }}
+                  } @else {
+                    {{ lancamentos(r.quantidadeSaidas) }}
+                  }
+                </span>
+                @if (r.quantidadeSaidasPendentes) {
+                  <span class="stat__note">
+                    <app-icon nome="relogio" [tamanho]="13" />
+                    {{ r.saidasPendentes | currency: 'BRL' }} a pagar
+                  </span>
+                }
+              </div>
+
+              <div class="stat">
+                <div class="stat__top">
+                  <span class="stat__label">Resultado</span>
+                  <span class="stat__chip"><app-icon nome="resultado" [tamanho]="16" /></span>
+                </div>
+                <span
+                  class="stat__value num"
+                  [class.positive]="r.resultado > 0"
+                  [class.negative]="r.resultado < 0"
+                >
+                  {{ r.resultado | currency: 'BRL' }}
+                </span>
+                <span class="stat__meta">
+                  @if (r.totalEntradas > 0) {
+                    {{ r.resultado >= 0 ? 'Sobrou' : 'Faltou' }}
+                    {{ (r.resultado / r.totalEntradas) * 100 | number: '1.0-0' }}% das entradas
+                  } @else {
+                    Entradas menos saídas
+                  }
+                </span>
+              </div>
+            </section>
+          }
+
+          <section class="card overview__wide" aria-labelledby="fluxo-titulo">
             <header class="card__header">
-              <h2 class="card__title">Últimas transações</h2>
+              <div>
+                <h2 class="card__title" id="fluxo-titulo">Fluxo de caixa</h2>
+                <p class="card__subtitle">Entradas e saídas nos últimos 6 meses</p>
+              </div>
+              <ul class="chart-legend">
+                <li><i class="swatch swatch--entradas"></i>Entradas</li>
+                <li><i class="swatch swatch--saidas"></i>Saídas</li>
+              </ul>
+            </header>
+            <div class="card__body">
+              @if (temMovimentoNoPeriodo()) {
+                <app-fluxo-caixa [pontos]="fluxo()" [selecionado]="chaveReferencia()" />
+              } @else {
+                <p class="card__empty">Nenhuma movimentação nos últimos 6 meses.</p>
+              }
+            </div>
+          </section>
+
+          <section class="card overview__narrow" aria-labelledby="gastos-titulo">
+            <header class="card__header">
+              <div>
+                <h2 class="card__title" id="gastos-titulo">Gastos por categoria</h2>
+                <p class="card__subtitle">Saídas de {{ nomeMes() }}</p>
+              </div>
+            </header>
+            <div class="card__body">
+              @if (gastosPorCategoria().length) {
+                <app-composicao [partes]="gastosPorCategoria()" />
+              } @else {
+                <p class="card__empty">Nenhuma saída registrada neste mês.</p>
+              }
+            </div>
+          </section>
+
+          <section class="card overview__wide" aria-labelledby="recentes-titulo">
+            <header class="card__header">
+              <h2 class="card__title" id="recentes-titulo">Últimas transações</h2>
               <a class="link-action" routerLink="/transacoes">
                 Ver todas
                 <app-icon nome="seta-direita" [tamanho]="14" />
@@ -93,18 +213,26 @@
               <ul class="list">
                 @for (t of recentes(); track t.transacaoId) {
                   <li class="list__item">
-                    <span class="tx-icon" [class.tx-icon--entrada]="t.tipo === TipoMovimento.Entrada">
-                      <app-icon [nome]="t.tipo === TipoMovimento.Entrada ? 'entrada' : 'saida'" />
+                    <span class="cat-avatar" [style.--cor]="corDaCategoria(t.categoriaId)" aria-hidden="true">
+                      <app-icon [nome]="t.tipo === TipoMovimento.Entrada ? 'entrada' : 'saida'" [tamanho]="16" />
                     </span>
                     <div class="list__main">
                       <span class="list__title">{{ t.descricao }}</span>
-                      <span class="list__meta">{{ t.categoriaNome }} · {{ t.contaNome }}</span>
+                      <span class="list__meta">
+                        <span class="cat-dot" [style.background]="corDaCategoria(t.categoriaId)" aria-hidden="true"></span>
+                        {{ t.categoriaNome }} · {{ t.contaNome }}
+                      </span>
                     </div>
                     <div class="list__end">
                       <span class="list__value num" [class.positive]="t.tipo === TipoMovimento.Entrada">
                         {{ t.tipo === TipoMovimento.Entrada ? '+' : '−' }} {{ t.valor | currency: 'BRL' }}
                       </span>
-                      <span class="list__meta">{{ t.data | date: 'dd/MM/yyyy' }}</span>
+                      <span class="list__meta">
+                        @if (!t.pago) {
+                          <span class="badge badge--aviso badge--sm">Pendente</span>
+                        }
+                        {{ t.data | date: "d 'de' MMM" }}
+                      </span>
                     </div>
                   </li>
                 }
@@ -117,35 +245,9 @@
             }
           </section>
 
-          <section class="card">
+          <section class="card overview__narrow" aria-labelledby="metas-titulo">
             <header class="card__header">
-              <div>
-                <h2 class="card__title">Gastos por categoria</h2>
-                <p class="card__subtitle">Saídas de {{ mesAtual }}</p>
-              </div>
-            </header>
-            @if (gastosPorCategoria().length) {
-              <ul class="breakdown">
-                @for (g of gastosPorCategoria(); track g.categoriaId) {
-                  <li class="breakdown__item">
-                    <div class="breakdown__row">
-                      <span class="breakdown__label">{{ g.nome }}</span>
-                      <span class="num">{{ g.total | currency: 'BRL' }}</span>
-                    </div>
-                    <div class="breakdown__track">
-                      <span class="breakdown__bar" [style.width.%]="g.percentual"></span>
-                    </div>
-                  </li>
-                }
-              </ul>
-            } @else {
-              <p class="card__empty">Nenhuma saída registrada neste mês.</p>
-            }
-          </section>
-
-          <section class="card">
-            <header class="card__header">
-              <h2 class="card__title">Metas em andamento</h2>
+              <h2 class="card__title" id="metas-titulo">Metas em andamento</h2>
               <a class="link-action" routerLink="/metas">
                 Ver metas
                 <app-icon nome="seta-direita" [tamanho]="14" />
@@ -154,20 +256,23 @@
             @if (metas().length) {
               <ul class="list">
                 @for (m of metas(); track m.meta.metaId) {
-                  <li class="list__item list__item--stacked">
-                    <div class="list__row">
-                      <span class="list__title">{{ m.conta }}</span>
-                      <span class="num text-secondary">
-                        {{ m.meta.valorAtual | currency: 'BRL' }} de
-                        {{ m.meta.valorMeta | currency: 'BRL' }}
+                  <li class="list__item">
+                    <app-anel-progresso
+                      [valor]="m.percentual"
+                      [tamanho]="44"
+                      [espessura]="5"
+                      [alerta]="m.situacao === 'vencida'"
+                      [rotulo]="'Progresso de ' + m.meta.nome"
+                    />
+                    <div class="list__main">
+                      <span class="list__title">{{ m.meta.nome }}</span>
+                      <span class="list__meta num">
+                        {{ m.meta.valorAtual | currency: 'BRL' }} de {{ m.meta.valorMeta | currency: 'BRL' }}
+                      </span>
+                      <span class="list__meta" [class.negative]="m.situacao === 'vencida'">
+                        {{ m.prazo }}
                       </span>
                     </div>
-                    <div class="progress">
-                      <span class="progress__bar" [style.width.%]="m.percentual"></span>
-                    </div>
-                    <span class="list__meta" [class.negative]="m.situacao === 'vencida'">
-                      {{ m.prazo }}
-                    </span>
                   </li>
                 }
               </ul>
@@ -176,33 +281,6 @@
                 Nenhuma meta em andamento. <a routerLink="/metas">Criar meta</a>
               </p>
             }
-          </section>
-
-          <section class="card">
-            <header class="card__header">
-              <h2 class="card__title">Contas</h2>
-              <a class="link-action" routerLink="/contas">
-                Gerenciar
-                <app-icon nome="seta-direita" [tamanho]="14" />
-              </a>
-            </header>
-            <ul class="list">
-              @for (c of contas(); track c.contaId) {
-                <li class="list__item">
-                  <div class="list__main">
-                    <span class="list__title">{{ c.nome }}</span>
-                    <span class="list__meta">{{ rotuloTipoConta(c.tipoConta) }}</span>
-                  </div>
-                  <span class="list__value num" [class.negative]="c.saldoAtual < 0">
-                    {{ c.saldoAtual | currency: 'BRL' }}
-                  </span>
-                </li>
-              }
-            </ul>
-            <footer class="card__footer">
-              <span>Saldo total</span>
-              <strong class="num">{{ saldoTotal() | currency: 'BRL' }}</strong>
-            </footer>
           </section>
         </div>
       }

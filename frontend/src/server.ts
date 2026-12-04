@@ -6,23 +6,20 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
+import { proxyDaApi } from './api-proxy';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
+
+// Atrás de um proxy HTTPS (rede privada), usa o esquema original em req.protocol, repassado à API.
+app.set('trust proxy', 'loopback, linklocal, uniquelocal');
 const angularApp = new AngularNodeAppEngine();
 
 /**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
- *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
+ * Chamadas à API .NET. O endereço vem de `API_URL` (no docker-compose, `http://api:8080`).
  */
+app.use('/api', proxyDaApi(process.env['API_URL'] || 'http://localhost:5161'));
 
 /**
  * Serve static files from /browser

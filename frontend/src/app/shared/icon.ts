@@ -36,8 +36,28 @@ const ICONES = {
   'seta-direita': ['M5 12h14', 'm12 5 7 7-7 7'],
   alerta: ['M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z', 'M12 8v4', 'M12 16h.01'],
   check: ['M20 6 9 17l-5-5'],
+  sair: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'm16 17 5-5-5-5', 'M21 12H9'],
   entrada: ['M17 7 7 17', 'M17 17H7V7'],
   saida: ['M7 17 17 7', 'M7 7h10v10'],
+  resultado: ['M3 3v16a2 2 0 0 0 2 2h16', 'm19 9-5 5-4-4-3 3'],
+  dinheiro: [
+    'M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z',
+    'M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0z',
+    'M6 12h.01',
+    'M18 12h.01',
+  ],
+  poupanca: [
+    'M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z',
+    'M16 10h.01',
+    'M2 8v1a2 2 0 0 0 2 2h1',
+  ],
+  calendario: [
+    'M8 2v4',
+    'M16 2v4',
+    'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+    'M3 10h18',
+  ],
+  relogio: ['M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z', 'M12 6v6l4 2'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type NomeIcone = keyof typeof ICONES;

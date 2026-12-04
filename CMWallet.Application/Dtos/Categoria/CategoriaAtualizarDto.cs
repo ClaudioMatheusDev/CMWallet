@@ -11,5 +11,11 @@ namespace CMWallet.Application.Dtos
 
         [EnumDataType(typeof(Tipo), ErrorMessage = "Tipo inválido.")]
         public Tipo Tipo { get; set; }
+
+        /// <summary>
+        /// Versão recebida na leitura. Quando informada, a alteração é recusada (409) se o registro
+        /// tiver sido modificado depois disso.
+        /// </summary>
+        public byte[]? Versao { get; set; }
     }
 }

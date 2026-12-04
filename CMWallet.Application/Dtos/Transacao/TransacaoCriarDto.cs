@@ -25,5 +25,9 @@ namespace CMWallet.Application.Dtos
         public int ContaId { get; set; }
 
         public bool Pago { get; set; }
+
+        /// <summary>Meta para a qual a transação é um aporte (entrada) ou resgate (saída). Deve ser da mesma conta.</summary>
+        [Range(1, int.MaxValue, ErrorMessage = "Meta inválida.")]
+        public int? MetaId { get; set; }
     }
 }

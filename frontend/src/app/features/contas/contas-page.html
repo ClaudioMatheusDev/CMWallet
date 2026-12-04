@@ -9,20 +9,26 @@
     </button>
   </app-page-header>
 
-  <section class="card">
-    @if (erro(); as mensagem) {
-      <div class="card__body">
-        <div class="alert alert--erro" role="alert">
-          <app-icon nome="alerta" [tamanho]="18" />
-          <p class="alert__text">{{ mensagem }}</p>
-          <button type="button" class="btn btn--secondary btn--sm" (click)="carregar()">
-            Tentar novamente
-          </button>
+  @if (erro(); as mensagem) {
+    <div class="alert alert--erro" role="alert">
+      <app-icon nome="alerta" [tamanho]="18" />
+      <p class="alert__text">{{ mensagem }}</p>
+      <button type="button" class="btn btn--secondary btn--sm" (click)="carregar()">
+        Tentar novamente
+      </button>
+    </div>
+  } @else if (carregando() && contas().length === 0) {
+    <div class="account-grid" aria-busy="true" aria-label="Carregando contas">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="card account">
+          <span class="skeleton" [style.width.%]="45"></span>
+          <span class="skeleton skeleton--lg" [style.width.%]="60"></span>
+          <span class="skeleton" [style.width.%]="80"></span>
         </div>
-      </div>
-    } @else if (carregando() && contas().length === 0) {
-      <app-skeleton-list [quantidade]="3" />
-    } @else if (contas().length === 0) {
+      }
+    </div>
+  } @else if (contas().length === 0) {
+    <section class="card">
       <app-empty-state
         icone="contas"
         titulo="Nenhuma conta cadastrada"
@@ -33,74 +39,112 @@
           Nova conta
         </button>
       </app-empty-state>
-    } @else {
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th scope="col">Conta</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Cadastrada em</th>
-              <th scope="col" class="table__num">Saldo inicial</th>
-              <th scope="col" class="table__num">Saldo atual</th>
-              <th scope="col"><span class="visually-hidden">Ações</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (c of contas(); track c.contaId) {
-              <tr>
-                <td class="table__primary">{{ c.nome }}</td>
-                <td>{{ rotuloTipoConta(c.tipoConta) }}</td>
-                <td class="text-secondary nowrap num">
-                  @if (criadaEm(c); as data) {
-                    {{ data | date: 'dd/MM/yyyy' }}
-                  } @else {
-                    —
-                  }
-                </td>
-                <td class="table__num nowrap text-secondary">
-                  {{ c.saldoInicial | currency: 'BRL' }}
-                </td>
-                <td class="table__num nowrap table__primary" [class.negative]="c.saldoAtual < 0">
-                  {{ c.saldoAtual | currency: 'BRL' }}
-                </td>
-                <td class="table__actions">
-                  <button
-                    type="button"
-                    class="icon-btn"
-                    title="Editar"
-                    [attr.aria-label]="'Editar ' + c.nome"
-                    (click)="editar(c)"
-                  >
-                    <app-icon nome="editar" />
-                  </button>
-                  <button
-                    type="button"
-                    class="icon-btn icon-btn--danger"
-                    title="Excluir"
-                    [attr.aria-label]="'Excluir ' + c.nome"
-                    (click)="excluir(c)"
-                  >
-                    <app-icon nome="excluir" />
-                  </button>
-                </td>
-              </tr>
-            }
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row" colspan="3">Total</th>
-              <td class="table__num nowrap">{{ saldoInicialTotal() | currency: 'BRL' }}</td>
-              <td class="table__num nowrap" [class.negative]="saldoAtualTotal() < 0">
-                {{ saldoAtualTotal() | currency: 'BRL' }}
-              </td>
-              <td></td>
-            </tr>
-          </tfoot>
-        </table>
+    </section>
+  } @else {
+    <section class="stats" aria-label="Resumo das contas">
+      <div class="stat">
+        <div class="stat__top">
+          <span class="stat__label">Saldo atual total</span>
+          <span class="stat__chip"><app-icon nome="contas" [tamanho]="16" /></span>
+        </div>
+        <span class="stat__value num" [class.negative]="saldoAtualTotal() < 0">
+          {{ saldoAtualTotal() | currency: 'BRL' }}
+        </span>
+        <span class="stat__meta">Em {{ contas().length }} {{ contas().length === 1 ? 'conta' : 'contas' }}</span>
       </div>
-    }
-  </section>
+      <div class="stat">
+        <div class="stat__top">
+          <span class="stat__label">Saldo inicial total</span>
+          <span class="stat__chip"><app-icon nome="calendario" [tamanho]="16" /></span>
+        </div>
+        <span class="stat__value num">{{ saldoInicialTotal() | currency: 'BRL' }}</span>
+        <span class="stat__meta">Informado ao cadastrar cada conta</span>
+      </div>
+      <div class="stat">
+        <div class="stat__top">
+          <span class="stat__label">Variação</span>
+          <span class="stat__chip"><app-icon nome="resultado" [tamanho]="16" /></span>
+        </div>
+        <span
+          class="stat__value num"
+          [class.positive]="saldoAtualTotal() - saldoInicialTotal() > 0"
+          [class.negative]="saldoAtualTotal() - saldoInicialTotal() < 0"
+        >
+          {{ saldoAtualTotal() - saldoInicialTotal() | currency: 'BRL' }}
+        </span>
+        <span class="stat__meta">Entradas pagas menos saídas pagas</span>
+      </div>
+    </section>
+
+    <div class="account-grid">
+      @for (c of contas(); track c.contaId) {
+        <article class="card account">
+          <header class="account__top">
+            <span class="account__icon" [attr.data-tipo]="c.tipoConta">
+              <app-icon [nome]="iconeConta(c.tipoConta)" [tamanho]="18" />
+            </span>
+            <div class="account__heading">
+              <h2 class="account__name">{{ c.nome }}</h2>
+              <p class="account__type">{{ rotuloTipoConta(c.tipoConta) }}</p>
+            </div>
+            <div class="list__actions">
+              <button
+                type="button"
+                class="icon-btn"
+                title="Editar"
+                [attr.aria-label]="'Editar ' + c.nome"
+                (click)="editar(c)"
+              >
+                <app-icon nome="editar" />
+              </button>
+              <button
+                type="button"
+                class="icon-btn icon-btn--danger"
+                title="Excluir"
+                [attr.aria-label]="'Excluir ' + c.nome"
+                (click)="excluir(c)"
+              >
+                <app-icon nome="excluir" />
+              </button>
+            </div>
+          </header>
+
+          <div>
+            <span class="account__label">Saldo atual</span>
+            <p class="account__balance num" [class.negative]="c.saldoAtual < 0">
+              {{ c.saldoAtual | currency: 'BRL' }}
+            </p>
+          </div>
+
+          <dl class="account__details">
+            <div>
+              <dt>Saldo inicial</dt>
+              <dd class="num">{{ c.saldoInicial | currency: 'BRL' }}</dd>
+            </div>
+            <div>
+              <dt>Cadastrada em</dt>
+              <dd class="num">
+                @if (criadaEm(c); as data) {
+                  {{ data | date: 'dd/MM/yyyy' }}
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Participação</dt>
+              <dd class="num">{{ participacao(c) | number: '1.0-0' }}%</dd>
+            </div>
+          </dl>
+        </article>
+      }
+
+      <button type="button" class="account account--new" (click)="novaConta()">
+        <span class="account__new-icon"><app-icon nome="plus" [tamanho]="18" /></span>
+        Adicionar conta
+      </button>
+    </div>
+  }
 </div>
 
 <app-dialog

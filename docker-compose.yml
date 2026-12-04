@@ -1,0 +1,52 @@
+# Sobe o CMWallet completo: SQL Server, API e front-end.
+#   docker compose up --build
+# Depois acesse http://localhost:4200.
+#
+# A senha padrão do SQL Server serve apenas para uso local. Para trocá-la, crie um arquivo .env
+# ao lado deste com MSSQL_SA_PASSWORD=... (veja .env.example).
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-CMWallet#Local2026}
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: CMWallet.API/Dockerfile
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=CMWallet;User Id=sa;Password=${MSSQL_SA_PASSWORD:-CMWallet#Local2026};Encrypt=True;TrustServerCertificate=True"
+      # Cria o banco e aplica as migrations ao iniciar.
+      Database__AplicarMigrationsAoIniciar: "true"
+      FusoHorario: America/Sao_Paulo
+    ports:
+      - "5161:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  frontend:
+    build: frontend
+    environment:
+      API_URL: http://api:8080
+      # Domínios pelos quais o front-end será acessado, separados por vírgula.
+      NG_ALLOWED_HOSTS: localhost
+    ports:
+      - "4200:4000"
+    depends_on:
+      - api
+
+volumes:
+  sqlserver-data:

@@ -16,6 +16,9 @@ namespace CMWallet.Application.Dtos
 
         public Tipo? Tipo { get; set; }
 
+        /// <summary>Somente aportes e resgates desta meta.</summary>
+        public int? MetaId { get; set; }
+
         /// <summary>Data inicial, inclusiva.</summary>
         public DateOnly? DataInicio { get; set; }
 

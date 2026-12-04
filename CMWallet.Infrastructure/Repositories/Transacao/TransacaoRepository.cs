@@ -31,6 +31,7 @@ namespace CMWallet.Infrastructure.Repositories
                 .AsNoTracking()
                 .Include(t => t.Categoria)
                 .Include(t => t.Conta)
+                .Include(t => t.Meta)
                 .FirstOrDefaultAsync(t => t.TransacaoId == transacaoId, cancellationToken);
         }
 
@@ -52,6 +53,10 @@ namespace CMWallet.Infrastructure.Repositories
             {
                 query = query.Where(t => t.Tipo == filtro.Tipo.Value);
             }
+            if (filtro.MetaId.HasValue)
+            {
+                query = query.Where(t => t.MetaId == filtro.MetaId.Value);
+            }
             if (filtro.DataInicio.HasValue)
             {
                 query = query.Where(t => t.Data >= filtro.DataInicio.Value);
@@ -66,6 +71,7 @@ namespace CMWallet.Infrastructure.Repositories
             var itens = await query
                 .Include(t => t.Categoria)
                 .Include(t => t.Conta)
+                .Include(t => t.Meta)
                 .OrderByDescending(t => t.Data)
                 .ThenByDescending(t => t.TransacaoId)
                 .Skip((filtro.Pagina - 1) * filtro.TamanhoPagina)

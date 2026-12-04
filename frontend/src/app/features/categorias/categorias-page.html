@@ -18,7 +18,7 @@
       </button>
     </div>
   } @else {
-    <div class="split">
+    <div class="split split--categorias">
       @for (grupo of grupos(); track grupo.tipo) {
         <section class="card">
           <header class="card__header">
@@ -48,6 +48,9 @@
             <ul class="list">
               @for (c of grupo.itens; track c.categoriaId) {
                 <li class="list__item list__item--hoverable">
+                  <span class="cat-avatar" [style.--cor]="corDaCategoria(c.categoriaId)" aria-hidden="true">
+                    {{ c.nome.charAt(0) }}
+                  </span>
                   <span class="list__title list__main">{{ c.nome }}</span>
                   <div class="list__actions">
                     <button

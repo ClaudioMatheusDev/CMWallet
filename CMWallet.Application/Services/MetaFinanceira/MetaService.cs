@@ -22,8 +22,9 @@ namespace CMWallet.Application.Services
 
             var meta = new MetaFinanceira
             {
+                Nome = dto.Nome.Trim(),
                 ValorMeta = dto.ValorMeta,
-                ValorAtual = dto.ValorAtual,
+                ValorInicial = dto.ValorInicial,
                 DataMeta = dto.DataMeta!.Value,
                 ContaId = dto.ContaId
             };
@@ -36,7 +37,7 @@ namespace CMWallet.Application.Services
 
         public async Task<MetaResponseDto> BuscarMetaPorIdAsync(int metaId, CancellationToken cancellationToken = default)
         {
-            var meta = await _metaRepository.BuscarMetaPorIdAsync(metaId, cancellationToken)
+            var meta = await _metaRepository.BuscarMetaComValorAsync(metaId, cancellationToken)
                 ?? throw new MetaNaoEncontradaException(metaId);
 
             return ParaDto(meta);
@@ -44,10 +45,11 @@ namespace CMWallet.Application.Services
 
         public async Task<List<MetaResponseDto>> ListarMetasAsync(CancellationToken cancellationToken = default)
         {
-            var metas = await _metaRepository.ListarTodasMetasAsync(cancellationToken);
+            var metas = await _metaRepository.ListarMetasComValorAsync(cancellationToken);
             return metas.Select(ParaDto).ToList();
         }
 
+        /// <summary>As transações ligadas à meta continuam existindo; apenas deixam de ser aportes.</summary>
         public async Task ApagarMetaAsync(int metaId, CancellationToken cancellationToken = default)
         {
             var meta = await ObterParaEdicaoAsync(metaId, cancellationToken);
@@ -63,12 +65,27 @@ namespace CMWallet.Application.Services
             if (meta.ContaId != dto.ContaId)
             {
                 await GarantirContaExisteAsync(dto.ContaId, cancellationToken);
+
+                // Os aportes são transações da conta atual; mudar a conta os deixaria em outra conta.
+                var aportes = await _metaRepository.ContarAportesAsync(metaId, cancellationToken);
+                if (aportes > 0)
+                {
+                    throw new ConflitoNegocioException(
+                        $"A meta \"{meta.Nome}\" possui {Texto.Quantidade(aportes, "aporte", "aportes")} na conta atual; " +
+                        "a conta dela não pode ser alterada.");
+                }
             }
 
+            meta.Nome = dto.Nome.Trim();
             meta.ValorMeta = dto.ValorMeta;
-            meta.ValorAtual = dto.ValorAtual;
+            meta.ValorInicial = dto.ValorInicial;
             meta.DataMeta = dto.DataMeta!.Value;
             meta.ContaId = dto.ContaId;
+
+            if (dto.Versao is { Length: > 0 })
+            {
+                meta.Versao = dto.Versao;
+            }
 
             await _metaRepository.SalvarAlteracoesAsync(cancellationToken);
         }
@@ -87,13 +104,19 @@ namespace CMWallet.Application.Services
             }
         }
 
-        private static MetaResponseDto ParaDto(MetaFinanceira meta) => new()
+        private static MetaResponseDto ParaDto(MetaComValor item) => new()
         {
-            MetaId = meta.MetaId,
-            ValorMeta = meta.ValorMeta,
-            ValorAtual = meta.ValorAtual,
-            DataMeta = meta.DataMeta,
-            ContaId = meta.ContaId
+            MetaId = item.Meta.MetaId,
+            Nome = item.Meta.Nome,
+            ValorMeta = item.Meta.ValorMeta,
+            ValorInicial = item.Meta.ValorInicial,
+            ValorAportado = item.ValorAportado,
+            QuantidadeAportes = item.QuantidadeAportes,
+            ValorAtual = item.Meta.ValorInicial + item.ValorAportado,
+            DataMeta = item.Meta.DataMeta,
+            ContaId = item.Meta.ContaId,
+            ContaNome = item.ContaNome,
+            Versao = item.Meta.Versao
         };
     }
 }

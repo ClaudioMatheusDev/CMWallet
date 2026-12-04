@@ -15,6 +15,7 @@ public class TransacaoServiceTests
     private readonly ITransacaoRepository _transacoes = Substitute.For<ITransacaoRepository>();
     private readonly IContaRepository _contas = Substitute.For<IContaRepository>();
     private readonly ICategoriaRepository _categorias = Substitute.For<ICategoriaRepository>();
+    private readonly IMetaRepository _metas = Substitute.For<IMetaRepository>();
     private readonly TransacaoService _service;
 
     public TransacaoServiceTests()
@@ -25,7 +26,11 @@ public class TransacaoServiceTests
         _categorias.BuscarCategoriaPorIdAsync(3, Arg.Any<CancellationToken>())
             .Returns(new Categoria { CategoriaId = 3, Nome = "Mercado", Tipo = Tipo.Saida });
 
-        _service = new TransacaoService(_transacoes, _contas, _categorias, new FakeTimeProvider(Agora));
+        _service = new TransacaoService(_transacoes, _contas, _categorias, _metas, new FakeTimeProvider(Agora));
+        _metas.BuscarMetaPorIdAsync(7, Arg.Any<CancellationToken>())
+            .Returns(new MetaFinanceira { MetaId = 7, Nome = "Viagem", ContaId = 1 });
+        _metas.BuscarMetaPorIdAsync(8, Arg.Any<CancellationToken>())
+            .Returns(new MetaFinanceira { MetaId = 8, Nome = "Carro", ContaId = 5 });
     }
 
     [Fact]
@@ -151,6 +156,57 @@ public class TransacaoServiceTests
         var filtro = new TransacaoFiltroDto { DataInicio = new DateOnly(2026, 10, 31), DataFim = new DateOnly(2026, 10, 1) };
 
         await Assert.ThrowsAsync<ValidacaoNegocioException>(() => _service.ListarTransacoesAsync(filtro));
+    }
+
+    [Fact]
+    public async Task Criar_ComMetaDaMesmaConta_RegistraComoAporte()
+    {
+        var dto = NovaTransacao();
+        dto.MetaId = 7;
+
+        await _service.CriarTransacaoAsync(dto);
+
+        await _transacoes.Received(1).AdicionarTransacaoAsync(Arg.Is<Transacao>(t => t.MetaId == 7), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Criar_ComMetaDeOutraConta_LancaValidacaoSemSalvar()
+    {
+        var dto = NovaTransacao();
+        dto.MetaId = 8;
+
+        var ex = await Assert.ThrowsAsync<ValidacaoNegocioException>(() => _service.CriarTransacaoAsync(dto));
+
+        Assert.Contains("\"Carro\" é guardada em outra conta", ex.Message);
+        await _transacoes.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Criar_ComMetaInexistente_LancaMetaNaoEncontrada()
+    {
+        var dto = NovaTransacao();
+        dto.MetaId = 99;
+
+        await Assert.ThrowsAsync<MetaNaoEncontradaException>(() => _service.CriarTransacaoAsync(dto));
+    }
+
+    [Fact]
+    public async Task Atualizar_MudandoAContaDeUmAporte_ValidaAMetaNaNovaConta()
+    {
+        var existente = TransacaoExistente();
+        existente.MetaId = 7;
+        _transacoes.BuscarTransacaoParaEdicaoAsync(existente.TransacaoId, Arg.Any<CancellationToken>()).Returns(existente);
+        _contas.ExisteContaAsync(5, Arg.Any<CancellationToken>()).Returns(true);
+
+        await Assert.ThrowsAsync<ValidacaoNegocioException>(() => _service.AtualizarTransacaoAsync(existente.TransacaoId, new TransacaoAtualizarDto
+        {
+            Descricao = existente.Descricao,
+            Valor = existente.Valor,
+            Tipo = existente.Tipo,
+            CategoriaId = existente.CategoriaId,
+            ContaId = 5,
+            MetaId = 7
+        }));
     }
 
     private static TransacaoCriarDto NovaTransacao() => new()

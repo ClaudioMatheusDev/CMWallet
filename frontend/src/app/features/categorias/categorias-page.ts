@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { COR_OUTROS, mapaDeCores } from '../../core/cores';
 import { ConfirmacaoService } from '../../core/feedback/confirmacao.service';
 import { ToastService } from '../../core/feedback/toast.service';
 import { mensagemDeErro } from '../../core/http-error';
@@ -29,6 +30,11 @@ export class CategoriasPage {
   protected readonly TipoMovimento = TipoMovimento;
 
   protected readonly categorias = signal<Categoria[]>([]);
+  private readonly cores = computed(() => mapaDeCores(this.categorias()));
+  /** A mesma cor da categoria nos gráficos e listas do restante do app. */
+  protected corDaCategoria(categoriaId: number): string {
+    return this.cores().get(categoriaId) ?? COR_OUTROS;
+  }
   protected readonly carregando = signal(true);
   protected readonly erro = signal<string | null>(null);
 

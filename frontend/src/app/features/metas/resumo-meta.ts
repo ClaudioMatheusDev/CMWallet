@@ -19,7 +19,7 @@ export interface ResumoMeta {
   prazo: string;
 }
 
-export function resumirMeta(meta: Meta, conta: string, hoje = new Date()): ResumoMeta {
+export function resumirMeta(meta: Meta, hoje = new Date()): ResumoMeta {
   const percentual =
     meta.valorMeta > 0 ? Math.min(100, Math.max(0, (meta.valorAtual / meta.valorMeta) * 100)) : 0;
   const dias = diasAte(meta.dataMeta, hoje);
@@ -28,7 +28,7 @@ export function resumirMeta(meta: Meta, conta: string, hoje = new Date()): Resum
 
   return {
     meta,
-    conta,
+    conta: meta.contaNome,
     percentual,
     restante: Math.max(0, meta.valorMeta - meta.valorAtual),
     situacao,

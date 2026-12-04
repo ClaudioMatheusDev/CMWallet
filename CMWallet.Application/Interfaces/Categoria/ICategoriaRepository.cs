@@ -1,4 +1,5 @@
 using CMWallet.Domain.Entities;
+using CMWallet.Domain.Enums;
 
 namespace CMWallet.Application.Interfaces
 {
@@ -12,6 +13,9 @@ namespace CMWallet.Application.Interfaces
         Task<Categoria?> BuscarCategoriaPorIdAsync(int categoriaId, CancellationToken cancellationToken = default);
 
         Task<List<Categoria>> ListarTodasCategoriasAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>Indica se já existe outra categoria com o mesmo nome e tipo (sem diferenciar maiúsculas).</summary>
+        Task<bool> ExisteCategoriaComNomeAsync(string nome, Tipo tipo, int? ignorarCategoriaId, CancellationToken cancellationToken = default);
 
         Task<int> ContarTransacoesAsync(int categoriaId, CancellationToken cancellationToken = default);
 

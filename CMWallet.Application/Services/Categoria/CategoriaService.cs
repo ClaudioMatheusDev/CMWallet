@@ -2,6 +2,7 @@ using CMWallet.Application.Dtos;
 using CMWallet.Application.Exceptions;
 using CMWallet.Application.Interfaces;
 using CMWallet.Domain.Entities;
+using CMWallet.Domain.Enums;
 
 namespace CMWallet.Application.Services
 {
@@ -16,6 +17,8 @@ namespace CMWallet.Application.Services
 
         public async Task<int> CriarCategoriaAsync(CategoriaCriarDto dto, CancellationToken cancellationToken = default)
         {
+            await GarantirNomeDisponivelAsync(dto.Nome.Trim(), dto.Tipo, null, cancellationToken);
+
             var categoria = new Categoria
             {
                 Nome = dto.Nome.Trim(),
@@ -71,10 +74,26 @@ namespace CMWallet.Application.Services
                     $"A categoria \"{categoria.Nome}\" já possui transações; o tipo dela não pode ser alterado.");
             }
 
+            await GarantirNomeDisponivelAsync(dto.Nome.Trim(), dto.Tipo, categoriaId, cancellationToken);
+
             categoria.Nome = dto.Nome.Trim();
             categoria.Tipo = dto.Tipo;
 
+            if (dto.Versao is { Length: > 0 })
+            {
+                categoria.Versao = dto.Versao;
+            }
+
             await _categoriaRepository.SalvarAlteracoesAsync(cancellationToken);
+        }
+
+        private async Task GarantirNomeDisponivelAsync(string nome, Tipo tipo, int? ignorarCategoriaId, CancellationToken cancellationToken)
+        {
+            if (await _categoriaRepository.ExisteCategoriaComNomeAsync(nome, tipo, ignorarCategoriaId, cancellationToken))
+            {
+                var descricaoTipo = tipo == Tipo.Entrada ? "entrada" : "saída";
+                throw new ConflitoNegocioException($"Já existe uma categoria de {descricaoTipo} chamada \"{nome}\".");
+            }
         }
 
         private async Task<Categoria> ObterParaEdicaoAsync(int categoriaId, CancellationToken cancellationToken)
@@ -87,7 +106,8 @@ namespace CMWallet.Application.Services
         {
             CategoriaId = categoria.CategoriaId,
             Nome = categoria.Nome,
-            Tipo = categoria.Tipo
+            Tipo = categoria.Tipo,
+            Versao = categoria.Versao
         };
     }
 }

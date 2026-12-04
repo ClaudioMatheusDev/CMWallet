@@ -3,6 +3,24 @@
 ### Health check
 GET {{CMWallet_HostAddress}}/health
 
+### Autenticação: as demais rotas exigem sessão. O cliente HTTP guarda o cookie entre as requisições.
+POST {{CMWallet_HostAddress}}/api/auth/cadastro
+Content-Type: application/json
+
+{ "email": "voce@exemplo.com", "senha": "troque-esta-senha-1" }
+
+###
+POST {{CMWallet_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "voce@exemplo.com", "senha": "troque-esta-senha-1", "lembrar": true }
+
+###
+GET {{CMWallet_HostAddress}}/api/auth/eu
+
+###
+POST {{CMWallet_HostAddress}}/api/auth/sair
+
 ### Contas
 POST {{CMWallet_HostAddress}}/api/contas
 Content-Type: application/json
@@ -37,7 +55,7 @@ Accept: application/json
 POST {{CMWallet_HostAddress}}/api/metas
 Content-Type: application/json
 
-{ "valorMeta": 10000, "valorAtual": 0, "dataMeta": "2027-12-31", "contaId": 1 }
+{ "nome": "Reserva de emergência", "valorMeta": 10000, "valorInicial": 0, "dataMeta": "2027-12-31", "contaId": 1 }
 
 ###
 GET {{CMWallet_HostAddress}}/api/metas

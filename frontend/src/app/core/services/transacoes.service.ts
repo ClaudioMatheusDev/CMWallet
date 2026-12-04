@@ -34,6 +34,7 @@ function paraParametros(filtro: FiltroTransacoes): HttpParams {
   if (filtro.contaId != null) params = params.set('contaId', filtro.contaId);
   if (filtro.categoriaId != null) params = params.set('categoriaId', filtro.categoriaId);
   if (filtro.tipo != null) params = params.set('tipo', filtro.tipo);
+  if (filtro.metaId != null) params = params.set('metaId', filtro.metaId);
   if (filtro.dataInicio) params = params.set('dataInicio', filtro.dataInicio);
   if (filtro.dataFim) params = params.set('dataFim', filtro.dataFim);
 

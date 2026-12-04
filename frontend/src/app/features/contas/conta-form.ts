@@ -72,7 +72,7 @@ export class ContaForm implements OnInit {
 
     const existente = this.conta();
     const requisicao: Observable<unknown> = existente
-      ? this.service.atualizar(existente.contaId, dados)
+      ? this.service.atualizar(existente.contaId, { ...dados, versao: existente.versao })
       : this.service.criar(dados);
 
     this.salvando.set(true);

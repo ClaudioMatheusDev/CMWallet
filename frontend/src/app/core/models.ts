@@ -18,23 +18,31 @@ export interface Conta {
   tipoConta: TipoConta;
   dataCriacao: string;
   dataAtualizacao: string;
+  /** Versão do registro (base64), devolvida na atualização para detectar edições simultâneas. */
+  versao: string;
 }
 
 export interface ContaInput {
   nome: string;
   saldoInicial: number;
   tipoConta: TipoConta;
+  /** Versão lida do registro; só na atualização. */
+  versao?: string;
 }
 
 export interface Categoria {
   categoriaId: number;
   nome: string;
   tipo: TipoMovimento;
+  /** Versão do registro (base64), devolvida na atualização para detectar edições simultâneas. */
+  versao: string;
 }
 
 export interface CategoriaInput {
   nome: string;
   tipo: TipoMovimento;
+  /** Versão lida do registro; só na atualização. */
+  versao?: string;
 }
 
 export interface Transacao {
@@ -48,6 +56,11 @@ export interface Transacao {
   contaId: number;
   contaNome: string;
   pago: boolean;
+  /** Meta da qual a transação é aporte (entrada) ou resgate (saída). */
+  metaId: number | null;
+  metaNome: string | null;
+  /** Versão do registro (base64), devolvida na atualização para detectar edições simultâneas. */
+  versao: string;
 }
 
 export interface TransacaoInput {
@@ -59,6 +72,9 @@ export interface TransacaoInput {
   categoriaId: number;
   contaId: number;
   pago: boolean;
+  metaId: number | null;
+  /** Versão lida do registro; só na atualização. */
+  versao?: string;
 }
 
 /** Datas no formato `yyyy-MM-dd`; `dataFim` é inclusiva. */
@@ -66,6 +82,7 @@ export interface FiltroTransacoes {
   contaId?: number;
   categoriaId?: number;
   tipo?: TipoMovimento;
+  metaId?: number;
   dataInicio?: string;
   dataFim?: string;
   pagina: number;
@@ -82,10 +99,20 @@ export interface Pagina<T> {
 
 export interface Meta {
   metaId: number;
+  nome: string;
   valorMeta: number;
+  /** Valor guardado antes de acompanhar a meta pelo app. */
+  valorInicial: number;
+  /** Entradas pagas ligadas à meta menos saídas pagas (resgates). */
+  valorAportado: number;
+  quantidadeAportes: number;
+  /** `valorInicial + valorAportado`, calculado pela API. */
   valorAtual: number;
   dataMeta: string;
   contaId: number;
+  contaNome: string;
+  /** Versão do registro (base64), devolvida na atualização para detectar edições simultâneas. */
+  versao: string;
 }
 
 /** Datas no formato `yyyy-MM-dd`, ambas inclusivas. Sem datas, a API usa o mês corrente. */
@@ -121,9 +148,12 @@ export interface ResumoCategoria {
 }
 
 export interface MetaInput {
+  nome: string;
   valorMeta: number;
-  valorAtual: number;
+  valorInicial: number;
   /** Data no formato `yyyy-MM-dd`. */
   dataMeta: string;
   contaId: number;
+  /** Versão lida do registro; só na atualização. */
+  versao?: string;
 }
