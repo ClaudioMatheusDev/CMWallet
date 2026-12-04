@@ -1,3 +1,4 @@
+using CMWallet.Application.Dtos;
 using CMWallet.Domain.Entities;
 
 namespace CMWallet.Application.Interfaces
@@ -11,7 +12,12 @@ namespace CMWallet.Application.Interfaces
 
         Task<MetaFinanceira?> BuscarMetaPorIdAsync(int metaId, CancellationToken cancellationToken = default);
 
-        Task<List<MetaFinanceira>> ListarTodasMetasAsync(CancellationToken cancellationToken = default);
+        Task<MetaComValor?> BuscarMetaComValorAsync(int metaId, CancellationToken cancellationToken = default);
+
+        Task<List<MetaComValor>> ListarMetasComValorAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>Quantidade de transações ligadas à meta, pagas ou não.</summary>
+        Task<int> ContarAportesAsync(int metaId, CancellationToken cancellationToken = default);
 
         void DeletarMeta(MetaFinanceira meta);
 

@@ -1,9 +1,11 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe, formatDate } from '@angular/common';
+import { ChangeDetectionStrategy, Component, LOCALE_ID, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, forkJoin, of, switchMap, tap } from 'rxjs';
+import { COR_OUTROS, mapaDeCores } from '../../core/cores';
+import { hojeISO, lerData } from '../../core/datas';
 import { ConfirmacaoService } from '../../core/feedback/confirmacao.service';
 import { ToastService } from '../../core/feedback/toast.service';
 import { mensagemDeErro } from '../../core/http-error';
@@ -11,12 +13,14 @@ import {
   Categoria,
   Conta,
   FiltroTransacoes,
+  Meta,
   Pagina,
   TipoMovimento,
   Transacao,
 } from '../../core/models';
 import { CategoriasService } from '../../core/services/categorias.service';
 import { ContasService } from '../../core/services/contas.service';
+import { MetasService } from '../../core/services/metas.service';
 import { TransacoesService } from '../../core/services/transacoes.service';
 import { Dialog } from '../../shared/dialog';
 import { EmptyState } from '../../shared/empty-state';
@@ -31,7 +35,6 @@ const TAMANHO_PAGINA = 20;
   selector: 'app-transacoes-page',
   imports: [
     CurrencyPipe,
-    DatePipe,
     ReactiveFormsModule,
     RouterLink,
     PageHeader,
@@ -48,6 +51,7 @@ export class TransacoesPage {
   private readonly transacoesService = inject(TransacoesService);
   private readonly contasService = inject(ContasService);
   private readonly categoriasService = inject(CategoriasService);
+  private readonly metasService = inject(MetasService);
   private readonly toast = inject(ToastService);
   private readonly confirmacao = inject(ConfirmacaoService);
   private readonly route = inject(ActivatedRoute);
@@ -57,6 +61,7 @@ export class TransacoesPage {
 
   protected readonly contas = signal<Conta[]>([]);
   protected readonly categorias = signal<Categoria[]>([]);
+  protected readonly metas = signal<Meta[]>([]);
   private readonly cadastrosCarregados = signal(false);
   protected readonly faltamCadastros = computed(
     () => this.cadastrosCarregados() && (!this.contas().length || !this.categorias().length),
@@ -72,6 +77,8 @@ export class TransacoesPage {
     contaId: [null as number | null],
     categoriaId: [null as number | null],
     tipo: [null as TipoMovimento | null],
+    // Vem de /transacoes?metaId=… (link "Aportes" na página de metas).
+    metaId: [numeroDoParametro(this.route.snapshot.queryParamMap.get('metaId'))],
     dataInicio: [''],
     dataFim: [''],
   });
@@ -81,7 +88,12 @@ export class TransacoesPage {
   protected readonly filtrosAtivos = computed(() => {
     const f = this.valoresFiltro();
     return (
-      f.contaId != null || f.categoriaId != null || f.tipo != null || !!f.dataInicio || !!f.dataFim
+      f.contaId != null ||
+      f.categoriaId != null ||
+      f.tipo != null ||
+      f.metaId != null ||
+      !!f.dataInicio ||
+      !!f.dataFim
     );
   });
 
@@ -91,6 +103,30 @@ export class TransacoesPage {
   protected readonly erro = signal<string | null>(null);
 
   protected readonly itens = computed(() => this.resultado()?.itens ?? []);
+
+  private readonly locale = inject(LOCALE_ID);
+  private readonly cores = computed(() => mapaDeCores(this.categorias()));
+  protected corDaCategoria(categoriaId: number): string {
+    return this.cores().get(categoriaId) ?? COR_OUTROS;
+  }
+
+  /** Lançamentos da página agrupados por dia, na ordem em que a API os devolve. */
+  protected readonly grupos = computed(() => {
+    const hoje = hojeISO();
+    const grupos: { data: string; rotulo: string; saldo: number; itens: Transacao[] }[] = [];
+    for (const t of this.itens()) {
+      const data = t.data.slice(0, 10);
+      let grupo = grupos.at(-1);
+      if (grupo?.data !== data) {
+        const dia = formatDate(lerData(data), "EEEE, d 'de' MMMM 'de' y", this.locale);
+        grupo = { data, rotulo: data === hoje ? `Hoje · ${dia}` : dia, saldo: 0, itens: [] };
+        grupos.push(grupo);
+      }
+      grupo.itens.push(t);
+      grupo.saldo += t.tipo === TipoMovimento.Entrada ? t.valor : -t.valor;
+    }
+    return grupos;
+  });
   protected readonly total = computed(() => this.resultado()?.total ?? 0);
   protected readonly totalPaginas = computed(() => Math.max(1, this.resultado()?.totalPaginas ?? 1));
   protected readonly intervalo = computed(() => {
@@ -141,12 +177,17 @@ export class TransacoesPage {
       this.recarregar$.next();
     });
 
-    forkJoin({ contas: this.contasService.listar(), categorias: this.categoriasService.listar() })
+    forkJoin({
+      contas: this.contasService.listar(),
+      categorias: this.categoriasService.listar(),
+      metas: this.metasService.listar(),
+    })
       .pipe(takeUntilDestroyed())
       .subscribe({
-        next: ({ contas, categorias }) => {
+        next: ({ contas, categorias, metas }) => {
           this.contas.set(contas);
           this.categorias.set(categorias);
+          this.metas.set(metas);
           this.cadastrosCarregados.set(true);
           this.abrirFormularioSeSolicitado();
         },
@@ -213,7 +254,12 @@ export class TransacoesPage {
   /** Atende ao atalho "Nova transação" da visão geral (`/transacoes?nova=1`). */
   private abrirFormularioSeSolicitado(): void {
     if (!this.route.snapshot.queryParamMap.has('nova')) return;
-    this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { nova: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
     this.novaTransacao();
   }
 
@@ -223,10 +269,16 @@ export class TransacoesPage {
       contaId: f.contaId ?? undefined,
       categoriaId: f.categoriaId ?? undefined,
       tipo: f.tipo ?? undefined,
+      metaId: f.metaId ?? undefined,
       dataInicio: f.dataInicio || undefined,
       dataFim: f.dataFim || undefined,
       pagina: this.pagina(),
       tamanhoPagina: TAMANHO_PAGINA,
     };
   }
+}
+
+function numeroDoParametro(valor: string | null): number | null {
+  const numero = Number(valor);
+  return valor && Number.isInteger(numero) && numero > 0 ? numero : null;
 }

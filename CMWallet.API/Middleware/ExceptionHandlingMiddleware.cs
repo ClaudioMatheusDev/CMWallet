@@ -68,6 +68,10 @@ public class ExceptionHandlingMiddleware
         ValidacaoNegocioException => (StatusCodes.Status400BadRequest, "Operação inválida", ex.Message),
         ConflitoNegocioException => (StatusCodes.Status409Conflict, "Operação não permitida", ex.Message),
 
+        // Edição feita a partir de uma versão desatualizada do registro (rowversion diferente).
+        DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "Registro alterado",
+            "Este registro foi alterado ou excluído depois que você o abriu. Recarregue os dados e tente novamente."),
+
         // Salvaguardas para quando uma regra escapar da validação dos serviços.
         DbUpdateException { InnerException: SqlException { Number: ViolacaoDeChaveEstrangeira } } =>
             (StatusCodes.Status409Conflict, "Operação não permitida", "O registro está vinculado a outros dados ou referencia um registro inexistente."),

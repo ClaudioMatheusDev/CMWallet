@@ -1,0 +1,122 @@
+<aside class="auth-hero">
+  <app-logo />
+
+  <div>
+    <h2 class="auth-hero__title">Suas finanças, claras e sob controle.</h2>
+    <p class="auth-hero__text">
+      Acompanhe contas, entradas e saídas em um só lugar, entenda para onde vai o seu dinheiro e
+      chegue às suas metas com segurança.
+    </p>
+    <ul class="auth-hero__features">
+      <li class="auth-hero__feature">
+        <span class="auth-hero__feature-icon"><app-icon nome="contas" [tamanho]="16" /></span>
+        Todas as contas e o patrimônio total em uma tela
+      </li>
+      <li class="auth-hero__feature">
+        <span class="auth-hero__feature-icon"><app-icon nome="visao-geral" [tamanho]="16" /></span>
+        Fluxo de caixa mensal e gastos por categoria
+      </li>
+      <li class="auth-hero__feature">
+        <span class="auth-hero__feature-icon"><app-icon nome="metas" [tamanho]="16" /></span>
+        Metas com aportes e acompanhamento do prazo
+      </li>
+    </ul>
+  </div>
+
+  <div class="auth-hero__preview" aria-hidden="true">
+    <span class="auth-hero__preview-label">Exemplo · fluxo de 6 meses</span>
+    <div class="auth-hero__bars">
+      <span style="height: 46%"></span><span style="height: 62%"></span>
+      <span style="height: 54%"></span><span style="height: 78%"></span>
+      <span style="height: 70%"></span><span style="height: 92%"></span>
+    </div>
+  </div>
+
+  <p class="auth-hero__legal">© {{ ano }} CMWallet · Seus dados ficam só na sua conta.</p>
+</aside>
+
+<div class="auth-panel">
+<div class="auth">
+  <section class="auth__card" [attr.aria-labelledby]="'acesso-titulo'">
+    <div class="auth__brand"><app-logo /></div>
+    <h1 class="auth__title" id="acesso-titulo">
+      {{ cadastro() ? 'Criar conta' : 'Entrar' }}
+    </h1>
+    <p class="auth__subtitle">
+      {{
+        cadastro()
+          ? 'Cadastre-se para organizar suas contas, transações e metas.'
+          : 'Acesse sua carteira para continuar.'
+      }}
+    </p>
+
+    <form class="auth__form" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+      <div class="field">
+        <label class="field__label" for="acesso-email">E-mail</label>
+        <input
+          id="acesso-email"
+          class="input"
+          type="email"
+          autocomplete="email"
+          formControlName="email"
+          autofocus
+          [attr.aria-invalid]="invalido('email')"
+        />
+        @if (invalido('email')) {
+          <p class="field__error">Informe um e-mail válido.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="acesso-senha">Senha</label>
+        <input
+          id="acesso-senha"
+          class="input"
+          type="password"
+          [attr.autocomplete]="cadastro() ? 'new-password' : 'current-password'"
+          formControlName="senha"
+          aria-describedby="acesso-senha-dica"
+          [attr.aria-invalid]="invalido('senha')"
+        />
+        @if (invalido('senha')) {
+          <p class="field__error">A senha deve ter pelo menos 8 caracteres.</p>
+        } @else if (cadastro()) {
+          <p class="field__hint" id="acesso-senha-dica">
+            Pelo menos 8 caracteres, com letras minúsculas e números.
+          </p>
+        }
+      </div>
+
+      @if (!cadastro()) {
+        <label class="checkbox">
+          <input type="checkbox" formControlName="lembrar" />
+          <span>Manter conectado</span>
+        </label>
+      }
+
+      @if (erro(); as mensagem) {
+        <div class="alert alert--erro" role="alert">
+          <app-icon nome="alerta" [tamanho]="18" />
+          <p class="alert__text">{{ mensagem }}</p>
+        </div>
+      }
+
+      <button type="submit" class="btn btn--primary auth__submit" [disabled]="enviando()">
+        @if (cadastro()) {
+          {{ enviando() ? 'Criando conta…' : 'Criar conta' }}
+        } @else {
+          {{ enviando() ? 'Entrando…' : 'Entrar' }}
+        }
+      </button>
+    </form>
+
+    <p class="auth__switch">
+      @if (cadastro()) {
+        Já tem conta? <a routerLink="/entrar" queryParamsHandling="preserve">Entrar</a>
+      } @else {
+        Ainda não tem conta? <a routerLink="/cadastro" queryParamsHandling="preserve">Criar conta</a>
+      }
+    </p>
+  </section>
+</div>
+</div>

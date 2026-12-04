@@ -14,5 +14,8 @@ namespace CMWallet.Application.Dtos
         public TipoConta TipoConta { get; set; }
         public DateTime DataCriacao { get; set; }
         public DateTime DataAtualizacao { get; set; }
+
+        /// <summary>Versão do registro, para enviar de volta na atualização.</summary>
+        public byte[] Versao { get; set; } = [];
     }
 }

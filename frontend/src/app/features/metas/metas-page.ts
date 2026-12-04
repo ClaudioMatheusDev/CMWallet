@@ -9,6 +9,7 @@ import { Conta, Meta } from '../../core/models';
 import { soma } from '../../core/rotulos';
 import { ContasService } from '../../core/services/contas.service';
 import { MetasService } from '../../core/services/metas.service';
+import { AnelProgresso } from '../../shared/anel-progresso';
 import { Dialog } from '../../shared/dialog';
 import { EmptyState } from '../../shared/empty-state';
 import { Icon } from '../../shared/icon';
@@ -19,6 +20,7 @@ import { ROTULO_SITUACAO, ResumoMeta, resumirMeta } from './resumo-meta';
 @Component({
   selector: 'app-metas-page',
   imports: [
+    AnelProgresso,
     CurrencyPipe,
     DatePipe,
     DecimalPipe,
@@ -46,8 +48,7 @@ export class MetasPage {
   protected readonly erro = signal<string | null>(null);
 
   protected readonly resumos = computed<ResumoMeta[]>(() => {
-    const nomes = new Map(this.contas().map((c) => [c.contaId, c.nome]));
-    return this.metas().map((m) => resumirMeta(m, nomes.get(m.contaId) ?? `Conta #${m.contaId}`));
+    return this.metas().map((m) => resumirMeta(m));
   });
   protected readonly totalGuardado = computed(() => soma(this.metas().map((m) => m.valorAtual)));
   protected readonly totalObjetivo = computed(() => soma(this.metas().map((m) => m.valorMeta)));
@@ -107,7 +108,9 @@ export class MetasPage {
   protected async excluir(meta: Meta): Promise<void> {
     const confirmado = await this.confirmacao.confirmar({
       titulo: 'Excluir meta',
-      mensagem: 'A meta será excluída permanentemente.',
+      mensagem: meta.quantidadeAportes
+        ? `A meta "${meta.nome}" será excluída. As ${meta.quantidadeAportes} transações ligadas a ela continuam registradas, sem vínculo com a meta.`
+        : `A meta "${meta.nome}" será excluída permanentemente.`,
       confirmar: 'Excluir',
       destrutiva: true,
     });

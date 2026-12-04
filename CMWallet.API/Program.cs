@@ -1,7 +1,10 @@
+using CMWallet.API.Autenticacao;
 using CMWallet.API.Middleware;
 using CMWallet.Application;
 using CMWallet.Infrastructure;
 using CMWallet.Infrastructure.Persistence;
+using System.Net;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Scalar.AspNetCore;
@@ -27,10 +30,23 @@ namespace CMWallet.API
                 options.AddPolicy(PoliticaCors, policy => policy
                     .WithOrigins(origensPermitidas)
                     .AllowAnyHeader()
-                    .AllowAnyMethod()));
+                    .AllowAnyMethod()
+                    .AllowCredentials()));
 
-            builder.Services.AddApplication();
+            builder.Services.AddApplication(builder.Configuration["FusoHorario"]);
             builder.Services.AddInfrastructure(builder.Configuration);
+            builder.Services.AddAutenticacao();
+
+            // A API fica atrás do servidor do front-end (e, em produção, de um proxy HTTPS). Os cabeçalhos
+            // X-Forwarded-* informam o esquema original, para o cookie de sessão sair com "Secure" sob HTTPS.
+            // Só são aceitos de redes privadas, onde ficam esses proxies.
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                options.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(IPAddress.Parse("10.0.0.0"), 8));
+                options.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(IPAddress.Parse("172.16.0.0"), 12));
+                options.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(IPAddress.Parse("192.168.0.0"), 16));
+            });
             builder.Services.AddHealthChecks().AddDbContextCheck<ApplicationDbContext>();
 
             var app = builder.Build();
@@ -40,19 +56,22 @@ namespace CMWallet.API
                 app.Services.AplicarMigrations();
             }
 
+            app.UseForwardedHeaders();
             app.UseMiddleware<ExceptionHandlingMiddleware>();
 
             if (app.Environment.IsDevelopment())
             {
-                app.MapOpenApi();
-                app.MapScalarApiReference(options => options.WithTitle("CMWallet API"));
+                app.MapOpenApi().AllowAnonymous();
+                app.MapScalarApiReference(options => options.WithTitle("CMWallet API")).AllowAnonymous();
             }
 
             app.UseHttpsRedirection();
             app.UseCors(PoliticaCors);
+            app.UseAuthentication();
+            app.UseAuthorization();
 
             app.MapControllers();
-            app.MapHealthChecks("/health");
+            app.MapHealthChecks("/health").AllowAnonymous();
 
             app.Run();
         }

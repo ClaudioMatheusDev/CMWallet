@@ -1,21 +1,20 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ConfirmacaoService } from '../../core/feedback/confirmacao.service';
 import { ToastService } from '../../core/feedback/toast.service';
 import { mensagemDeErro } from '../../core/http-error';
-import { Conta } from '../../core/models';
+import { Conta, TipoConta } from '../../core/models';
 import { rotuloTipoConta, soma } from '../../core/rotulos';
 import { ContasService } from '../../core/services/contas.service';
 import { Dialog } from '../../shared/dialog';
 import { EmptyState } from '../../shared/empty-state';
-import { Icon } from '../../shared/icon';
+import { Icon, NomeIcone } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
-import { SkeletonList } from '../../shared/skeleton-list';
 import { ContaForm } from './conta-form';
 
 @Component({
   selector: 'app-contas-page',
-  imports: [CurrencyPipe, DatePipe, PageHeader, EmptyState, SkeletonList, Icon, Dialog, ContaForm],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, PageHeader, EmptyState, Icon, Dialog, ContaForm],
   templateUrl: './contas-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -60,6 +59,16 @@ export class ContasPage {
   }
 
   /** Contas anteriores à migração `AdicionarDatasConta` têm data padrão (ano 1). */
+  /** Parte do patrimônio (soma dos saldos positivos) que está nesta conta. */
+  protected participacao(conta: Conta): number {
+    const positivos = soma(this.contas().map((c) => Math.max(0, c.saldoAtual)));
+    return positivos > 0 ? (Math.max(0, conta.saldoAtual) / positivos) * 100 : 0;
+  }
+
+  protected iconeConta(tipo: TipoConta): NomeIcone {
+    return tipo === TipoConta.Dinheiro ? 'dinheiro' : tipo === TipoConta.ContaPoupanca ? 'poupanca' : 'contas';
+  }
+
   protected criadaEm(conta: Conta): string | null {
     return conta.dataCriacao.startsWith('0001') ? null : conta.dataCriacao;
   }

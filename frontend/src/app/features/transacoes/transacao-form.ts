@@ -14,7 +14,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, finalize } from 'rxjs';
 import { hojeISO } from '../../core/datas';
 import { mensagemDeErro } from '../../core/http-error';
-import { Categoria, Conta, TipoMovimento, Transacao, TransacaoInput } from '../../core/models';
+import { Categoria, Conta, Meta, TipoMovimento, Transacao, TransacaoInput } from '../../core/models';
 import { TransacoesService } from '../../core/services/transacoes.service';
 import { textoObrigatorio } from '../../core/validadores';
 import { Icon } from '../../shared/icon';
@@ -29,6 +29,7 @@ export class TransacaoForm implements OnInit {
   readonly transacao = input<Transacao | null>(null);
   readonly contas = input.required<Conta[]>();
   readonly categorias = input.required<Categoria[]>();
+  readonly metas = input<Meta[]>([]);
   readonly salvo = output<void>();
   readonly cancelado = output<void>();
 
@@ -48,6 +49,7 @@ export class TransacaoForm implements OnInit {
     categoriaId: [null as number | null, Validators.required],
     contaId: [null as number | null, Validators.required],
     pago: [true],
+    metaId: [null as number | null],
   });
 
   protected readonly tipo = toSignal(this.form.controls.tipo.valueChanges, {
@@ -55,6 +57,14 @@ export class TransacaoForm implements OnInit {
   });
   protected readonly categoriasDoTipo = computed(() =>
     this.categorias().filter((c) => c.tipo === this.tipo()),
+  );
+
+  private readonly contaId = toSignal(this.form.controls.contaId.valueChanges, {
+    initialValue: this.form.controls.contaId.value,
+  });
+  /** Só metas guardadas na conta escolhida: o aporte é dinheiro que entra (ou sai) dessa conta. */
+  protected readonly metasDaConta = computed(() =>
+    this.metas().filter((m) => m.contaId === this.contaId()),
   );
 
   ngOnInit(): void {
@@ -68,10 +78,21 @@ export class TransacaoForm implements OnInit {
         categoriaId: transacao.categoriaId,
         contaId: transacao.contaId,
         pago: transacao.pago,
+        metaId: transacao.metaId,
       });
     } else if (this.contas().length === 1) {
       this.form.controls.contaId.setValue(this.contas()[0].contaId);
     }
+
+    // Ao trocar de conta, descarta a meta que é guardada em outra conta.
+    this.form.controls.contaId.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((contaId) => {
+        const metaId = this.form.controls.metaId.value;
+        if (metaId != null && !this.metas().some((m) => m.metaId === metaId && m.contaId === contaId)) {
+          this.form.controls.metaId.setValue(null);
+        }
+      });
 
     // Ao trocar entre entrada e saída, descarta a categoria que não pertence ao novo tipo.
     this.form.controls.tipo.valueChanges
@@ -108,11 +129,12 @@ export class TransacaoForm implements OnInit {
       categoriaId: valores.categoriaId ?? 0,
       contaId: valores.contaId ?? 0,
       pago: valores.pago,
+      metaId: valores.metaId,
     };
 
     const existente = this.transacao();
     const requisicao: Observable<unknown> = existente
-      ? this.service.atualizar(existente.transacaoId, dados)
+      ? this.service.atualizar(existente.transacaoId, { ...dados, versao: existente.versao })
       : this.service.criar(dados);
 
     this.salvando.set(true);

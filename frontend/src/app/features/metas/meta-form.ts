@@ -13,6 +13,7 @@ import { paraDataISO, somarMeses } from '../../core/datas';
 import { mensagemDeErro } from '../../core/http-error';
 import { Conta, Meta, MetaInput } from '../../core/models';
 import { MetasService } from '../../core/services/metas.service';
+import { textoObrigatorio } from '../../core/validadores';
 import { Icon } from '../../shared/icon';
 
 @Component({
@@ -34,8 +35,9 @@ export class MetaForm implements OnInit {
   protected readonly erro = signal<string | null>(null);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
+    nome: ['', [textoObrigatorio, Validators.maxLength(100)]],
     valorMeta: [null as number | null, [Validators.required, Validators.min(0.01)]],
-    valorAtual: [0 as number | null, [Validators.required, Validators.min(0)]],
+    valorInicial: [0 as number | null, [Validators.required, Validators.min(0)]],
     dataMeta: [paraDataISO(somarMeses(new Date(), 6)), Validators.required],
     contaId: [null as number | null, Validators.required],
   });
@@ -44,8 +46,9 @@ export class MetaForm implements OnInit {
     const meta = this.meta();
     if (meta) {
       this.form.setValue({
+        nome: meta.nome,
         valorMeta: meta.valorMeta,
-        valorAtual: meta.valorAtual,
+        valorInicial: meta.valorInicial,
         dataMeta: meta.dataMeta.slice(0, 10),
         contaId: meta.contaId,
       });
@@ -68,15 +71,16 @@ export class MetaForm implements OnInit {
 
     const valores = this.form.getRawValue();
     const dados: MetaInput = {
+      nome: valores.nome.trim(),
       valorMeta: valores.valorMeta ?? 0,
-      valorAtual: valores.valorAtual ?? 0,
+      valorInicial: valores.valorInicial ?? 0,
       dataMeta: valores.dataMeta,
       contaId: valores.contaId ?? 0,
     };
 
     const existente = this.meta();
     const requisicao: Observable<unknown> = existente
-      ? this.service.atualizar(existente.metaId, dados)
+      ? this.service.atualizar(existente.metaId, { ...dados, versao: existente.versao })
       : this.service.criar(dados);
 
     this.salvando.set(true);

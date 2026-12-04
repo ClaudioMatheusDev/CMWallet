@@ -61,4 +61,34 @@ public class CategoriaServiceTests
         Assert.Equal("Supermercado", _mercado.Nome);
         await _categorias.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Criar_NomeJaUsadoNoMesmoTipo_LancaConflitoSemSalvar()
+    {
+        _categorias.ExisteCategoriaComNomeAsync("Mercado", Tipo.Saida, null, Arg.Any<CancellationToken>()).Returns(true);
+
+        var ex = await Assert.ThrowsAsync<ConflitoNegocioException>(() =>
+            _service.CriarCategoriaAsync(new CategoriaCriarDto { Nome = " Mercado ", Tipo = Tipo.Saida }));
+
+        Assert.Equal("Já existe uma categoria de saída chamada \"Mercado\".", ex.Message);
+        await _categorias.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Atualizar_VerificaNomeIgnorandoAPropriaCategoria()
+    {
+        await _service.AtualizarCategoriaAsync(4, new CategoriaAtualizarDto { Nome = "Mercado", Tipo = Tipo.Saida });
+
+        await _categorias.Received(1).ExisteCategoriaComNomeAsync("Mercado", Tipo.Saida, 4, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Atualizar_ComVersao_CopiaVersaoParaDetectarEdicaoSimultanea()
+    {
+        byte[] versaoLida = [0, 0, 0, 0, 0, 0, 0, 7];
+
+        await _service.AtualizarCategoriaAsync(4, new CategoriaAtualizarDto { Nome = "Mercado", Tipo = Tipo.Saida, Versao = versaoLida });
+
+        Assert.Equal(versaoLida, _mercado.Versao);
+    }
 }
