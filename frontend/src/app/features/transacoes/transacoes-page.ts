@@ -1,9 +1,11 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe, formatDate } from '@angular/common';
+import { ChangeDetectionStrategy, Component, LOCALE_ID, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, forkJoin, of, switchMap, tap } from 'rxjs';
+import { COR_OUTROS, mapaDeCores } from '../../core/cores';
+import { hojeISO, lerData } from '../../core/datas';
 import { ConfirmacaoService } from '../../core/feedback/confirmacao.service';
 import { ToastService } from '../../core/feedback/toast.service';
 import { mensagemDeErro } from '../../core/http-error';
@@ -33,7 +35,6 @@ const TAMANHO_PAGINA = 20;
   selector: 'app-transacoes-page',
   imports: [
     CurrencyPipe,
-    DatePipe,
     ReactiveFormsModule,
     RouterLink,
     PageHeader,
@@ -102,6 +103,30 @@ export class TransacoesPage {
   protected readonly erro = signal<string | null>(null);
 
   protected readonly itens = computed(() => this.resultado()?.itens ?? []);
+
+  private readonly locale = inject(LOCALE_ID);
+  private readonly cores = computed(() => mapaDeCores(this.categorias()));
+  protected corDaCategoria(categoriaId: number): string {
+    return this.cores().get(categoriaId) ?? COR_OUTROS;
+  }
+
+  /** Lançamentos da página agrupados por dia, na ordem em que a API os devolve. */
+  protected readonly grupos = computed(() => {
+    const hoje = hojeISO();
+    const grupos: { data: string; rotulo: string; saldo: number; itens: Transacao[] }[] = [];
+    for (const t of this.itens()) {
+      const data = t.data.slice(0, 10);
+      let grupo = grupos.at(-1);
+      if (grupo?.data !== data) {
+        const dia = formatDate(lerData(data), "EEEE, d 'de' MMMM 'de' y", this.locale);
+        grupo = { data, rotulo: data === hoje ? `Hoje · ${dia}` : dia, saldo: 0, itens: [] };
+        grupos.push(grupo);
+      }
+      grupo.itens.push(t);
+      grupo.saldo += t.tipo === TipoMovimento.Entrada ? t.valor : -t.valor;
+    }
+    return grupos;
+  });
   protected readonly total = computed(() => this.resultado()?.total ?? 0);
   protected readonly totalPaginas = computed(() => Math.max(1, this.resultado()?.totalPaginas ?? 1));
   protected readonly intervalo = computed(() => {

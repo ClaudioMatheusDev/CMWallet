@@ -1,10 +1,44 @@
-<div class="auth">
-  <section class="card auth__card" [attr.aria-labelledby]="'acesso-titulo'">
-    <div class="auth__brand">
-      <span class="brand__mark" aria-hidden="true">CM</span>
-      <span class="brand__name">CMWallet</span>
-    </div>
+<aside class="auth-hero">
+  <app-logo />
 
+  <div>
+    <h2 class="auth-hero__title">Suas finanças, claras e sob controle.</h2>
+    <p class="auth-hero__text">
+      Acompanhe contas, entradas e saídas em um só lugar, entenda para onde vai o seu dinheiro e
+      chegue às suas metas com segurança.
+    </p>
+    <ul class="auth-hero__features">
+      <li class="auth-hero__feature">
+        <span class="auth-hero__feature-icon"><app-icon nome="contas" [tamanho]="16" /></span>
+        Todas as contas e o patrimônio total em uma tela
+      </li>
+      <li class="auth-hero__feature">
+        <span class="auth-hero__feature-icon"><app-icon nome="visao-geral" [tamanho]="16" /></span>
+        Fluxo de caixa mensal e gastos por categoria
+      </li>
+      <li class="auth-hero__feature">
+        <span class="auth-hero__feature-icon"><app-icon nome="metas" [tamanho]="16" /></span>
+        Metas com aportes e acompanhamento do prazo
+      </li>
+    </ul>
+  </div>
+
+  <div class="auth-hero__preview" aria-hidden="true">
+    <span class="auth-hero__preview-label">Exemplo · fluxo de 6 meses</span>
+    <div class="auth-hero__bars">
+      <span style="height: 46%"></span><span style="height: 62%"></span>
+      <span style="height: 54%"></span><span style="height: 78%"></span>
+      <span style="height: 70%"></span><span style="height: 92%"></span>
+    </div>
+  </div>
+
+  <p class="auth-hero__legal">© {{ ano }} CMWallet · Seus dados ficam só na sua conta.</p>
+</aside>
+
+<div class="auth-panel">
+<div class="auth">
+  <section class="auth__card" [attr.aria-labelledby]="'acesso-titulo'">
+    <div class="auth__brand"><app-logo /></div>
     <h1 class="auth__title" id="acesso-titulo">
       {{ cadastro() ? 'Criar conta' : 'Entrar' }}
     </h1>
@@ -84,4 +118,5 @@
       }
     </p>
   </section>
+</div>
 </div>

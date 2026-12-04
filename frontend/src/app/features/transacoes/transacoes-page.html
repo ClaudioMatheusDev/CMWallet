@@ -21,7 +21,7 @@
     </div>
   }
 
-  <section class="card">
+  <section class="card card--table">
     <form class="toolbar" [formGroup]="filtros" role="search" aria-label="Filtrar transações">
       <div class="field">
         <label class="field__label" for="filtro-conta">Conta</label>
@@ -131,68 +131,99 @@
       }
     } @else {
       <div class="table-wrap" [class.table-wrap--carregando]="carregando()">
-        <table class="table">
+        <table class="table table--tx">
           <thead>
             <tr>
-              <th scope="col">Data</th>
               <th scope="col">Descrição</th>
-              <th scope="col">Categoria</th>
-              <th scope="col">Conta</th>
-              <th scope="col">Situação</th>
+              <th scope="col" class="col-md">Categoria</th>
+              <th scope="col" class="col-lg">Conta</th>
+              <th scope="col" class="col-md">Situação</th>
               <th scope="col" class="table__num">Valor</th>
               <th scope="col"><span class="visually-hidden">Ações</span></th>
             </tr>
           </thead>
-          <tbody>
-            @for (t of itens(); track t.transacaoId) {
-              <tr>
-                <td class="nowrap text-secondary num">{{ t.data | date: 'dd/MM/yyyy' }}</td>
-                <td class="table__primary">
-                  {{ t.descricao }}
-                  @if (t.metaNome) {
-                    <span class="badge badge--neutro" title="Aporte da meta">{{ t.metaNome }}</span>
-                  }
-                </td>
-                <td>{{ t.categoriaNome }}</td>
-                <td class="text-secondary">{{ t.contaNome }}</td>
-                <td>
-                  @if (t.pago) {
-                    <span class="badge badge--sucesso">
-                      {{ t.tipo === TipoMovimento.Entrada ? 'Recebido' : 'Pago' }}
+          @for (g of grupos(); track g.data) {
+            <tbody>
+              <tr class="table__group">
+                <th scope="colgroup" colspan="6">
+                  <div class="table__group-inner">
+                    <span class="table__group-date">{{ g.rotulo }}</span>
+                    <span class="table__group-total num">
+                      <span class="visually-hidden">Saldo do dia:</span>
+                      {{ g.saldo > 0 ? '+' : g.saldo < 0 ? '−' : '' }} {{ (g.saldo < 0 ? -g.saldo : g.saldo) | currency: 'BRL' }}
                     </span>
-                  } @else {
-                    <span class="badge badge--aviso">Pendente</span>
-                  }
-                </td>
-                <td
-                  class="table__num nowrap"
-                  [class.positive]="t.tipo === TipoMovimento.Entrada"
-                >
-                  {{ t.tipo === TipoMovimento.Entrada ? '+' : '−' }} {{ t.valor | currency: 'BRL' }}
-                </td>
-                <td class="table__actions">
-                  <button
-                    type="button"
-                    class="icon-btn"
-                    title="Editar"
-                    [attr.aria-label]="'Editar ' + t.descricao"
-                    (click)="editar(t)"
-                  >
-                    <app-icon nome="editar" />
-                  </button>
-                  <button
-                    type="button"
-                    class="icon-btn icon-btn--danger"
-                    title="Excluir"
-                    [attr.aria-label]="'Excluir ' + t.descricao"
-                    (click)="excluir(t)"
-                  >
-                    <app-icon nome="excluir" />
-                  </button>
-                </td>
+                  </div>
+                </th>
               </tr>
-            }
-          </tbody>
+              @for (t of g.itens; track t.transacaoId) {
+                <tr>
+                  <td class="table__primary">
+                    <div class="tx-cell">
+                      <span class="cat-avatar cat-avatar--sm" [style.--cor]="corDaCategoria(t.categoriaId)" aria-hidden="true">
+                        <app-icon [nome]="t.tipo === TipoMovimento.Entrada ? 'entrada' : 'saida'" [tamanho]="14" />
+                      </span>
+                      <div class="tx-cell__text">
+                        <span class="tx-cell__title">
+                          {{ t.descricao }}
+                          @if (t.metaNome) {
+                            <span class="badge badge--neutro badge--sm" title="Aporte da meta">
+                              <app-icon nome="metas" [tamanho]="12" />
+                              {{ t.metaNome }}
+                            </span>
+                          }
+                        </span>
+                        <span class="tx-cell__meta">
+                          <span class="tx-cell__meta-md">{{ t.categoriaNome }} · </span>{{ t.contaNome }}
+                          @if (!t.pago) {
+                            <span class="tx-cell__meta-md"> · Pendente</span>
+                          }
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="col-md">
+                    <span class="cat-label">
+                      <span class="cat-dot" [style.background]="corDaCategoria(t.categoriaId)" aria-hidden="true"></span>
+                      {{ t.categoriaNome }}
+                    </span>
+                  </td>
+                  <td class="col-lg text-secondary">{{ t.contaNome }}</td>
+                  <td class="col-md">
+                    @if (t.pago) {
+                      <span class="badge badge--sucesso">
+                        {{ t.tipo === TipoMovimento.Entrada ? 'Recebido' : 'Pago' }}
+                      </span>
+                    } @else {
+                      <span class="badge badge--aviso">Pendente</span>
+                    }
+                  </td>
+                  <td class="table__num table__amount nowrap" [class.positive]="t.tipo === TipoMovimento.Entrada">
+                    {{ t.tipo === TipoMovimento.Entrada ? '+' : '−' }} {{ t.valor | currency: 'BRL' }}
+                  </td>
+                  <td class="table__actions">
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      title="Editar"
+                      [attr.aria-label]="'Editar ' + t.descricao"
+                      (click)="editar(t)"
+                    >
+                      <app-icon nome="editar" />
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-btn icon-btn--danger"
+                      title="Excluir"
+                      [attr.aria-label]="'Excluir ' + t.descricao"
+                      (click)="excluir(t)"
+                    >
+                      <app-icon nome="excluir" />
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          }
         </table>
       </div>
 

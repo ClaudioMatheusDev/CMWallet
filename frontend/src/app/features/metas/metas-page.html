@@ -22,7 +22,7 @@
   } @else if (carregando() && metas().length === 0) {
     <div class="goal-grid" aria-busy="true" aria-label="Carregando metas">
       @for (i of [1, 2, 3]; track i) {
-        <div class="card goal">
+        <div class="card goal goal--skeleton">
           <span class="skeleton" [style.width.%]="35"></span>
           <span class="skeleton skeleton--lg" [style.width.%]="55"></span>
           <span class="skeleton" [style.width.%]="100"></span>
@@ -54,69 +54,73 @@
       </app-empty-state>
     </section>
   } @else {
-    <section class="kpi-grid kpi-grid--3" aria-label="Resumo das metas">
-      <div class="kpi">
-        <span class="kpi__label">Total guardado</span>
-        <span class="kpi__value num">{{ totalGuardado() | currency: 'BRL' }}</span>
-        <span class="kpi__meta">de {{ totalObjetivo() | currency: 'BRL' }}</span>
+    <section class="stats" aria-label="Resumo das metas">
+      <div class="stat">
+        <div class="stat__top">
+          <span class="stat__label">Total guardado</span>
+          <span class="stat__chip"><app-icon nome="poupanca" [tamanho]="16" /></span>
+        </div>
+        <span class="stat__value num">{{ totalGuardado() | currency: 'BRL' }}</span>
+        <span class="stat__meta">de {{ totalObjetivo() | currency: 'BRL' }} somando todas as metas</span>
       </div>
-      <div class="kpi">
-        <span class="kpi__label">Progresso geral</span>
-        <span class="kpi__value num">{{ progressoGeral() | number: '1.0-0' }}%</span>
-        <div class="progress kpi__progress">
+      <div class="stat">
+        <div class="stat__top">
+          <span class="stat__label">Progresso geral</span>
+          <span class="stat__chip"><app-icon nome="resultado" [tamanho]="16" /></span>
+        </div>
+        <span class="stat__value num">{{ progressoGeral() | number: '1.0-0' }}%</span>
+        <div class="progress stat__progress" aria-hidden="true">
           <span class="progress__bar" [style.width.%]="progressoGeral()"></span>
         </div>
       </div>
-      <div class="kpi">
-        <span class="kpi__label">Metas concluídas</span>
-        <span class="kpi__value num">{{ concluidas() }} de {{ metas().length }}</span>
-        <span class="kpi__meta">Valor guardado igual ou acima do objetivo</span>
+      <div class="stat">
+        <div class="stat__top">
+          <span class="stat__label">Metas concluídas</span>
+          <span class="stat__chip"><app-icon nome="check" [tamanho]="16" /></span>
+        </div>
+        <span class="stat__value num">{{ concluidas() }} de {{ metas().length }}</span>
+        <span class="stat__meta">Valor guardado igual ou acima do objetivo</span>
       </div>
     </section>
 
     <div class="goal-grid">
       @for (r of resumos(); track r.meta.metaId) {
-        <article class="card goal">
-          <div class="goal__top">
-            <div>
-              <p class="goal__name">{{ r.meta.nome }}</p>
-              <p class="goal__account">{{ r.conta }}</p>
-              <p class="goal__target num">{{ r.meta.valorMeta | currency: 'BRL' }}</p>
-            </div>
-            <span
-              class="badge"
-              [class.badge--sucesso]="r.situacao === 'concluida'"
-              [class.badge--perigo]="r.situacao === 'vencida'"
-              [class.badge--neutro]="r.situacao === 'andamento'"
-            >
-              {{ rotuloSituacao[r.situacao] }}
-            </span>
-          </div>
-
-          <div class="goal__progress">
-            <div
-              class="progress"
-              role="progressbar"
-              aria-label="Progresso da meta"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              [attr.aria-valuenow]="r.percentual | number: '1.0-0'"
-            >
+        <article class="card goal" [class.goal--vencida]="r.situacao === 'vencida'">
+          <header class="goal__top">
+            <app-anel-progresso
+              [valor]="r.percentual"
+              [tamanho]="68"
+              [espessura]="7"
+              [alerta]="r.situacao === 'vencida'"
+              [rotulo]="'Progresso da meta ' + r.meta.nome"
+            />
+            <div class="goal__heading">
+              <h2 class="goal__name">{{ r.meta.nome }}</h2>
+              <p class="goal__account">
+                <app-icon nome="contas" [tamanho]="13" />
+                {{ r.conta }}
+              </p>
               <span
-                class="progress__bar"
-                [class.progress__bar--completa]="r.situacao === 'concluida'"
-                [style.width.%]="r.percentual"
-              ></span>
-            </div>
-            <div class="goal__numbers">
-              <span>
-                <strong class="num">{{ r.meta.valorAtual | currency: 'BRL' }}</strong> guardados
+                class="badge badge--sm"
+                [class.badge--sucesso]="r.situacao === 'concluida'"
+                [class.badge--perigo]="r.situacao === 'vencida'"
+                [class.badge--neutro]="r.situacao === 'andamento'"
+              >
+                {{ rotuloSituacao[r.situacao] }}
               </span>
-              <span class="num text-secondary">{{ r.percentual | number: '1.0-0' }}%</span>
             </div>
+          </header>
+
+          <div class="goal__amount">
+            <span class="goal__current num">{{ r.meta.valorAtual | currency: 'BRL' }}</span>
+            <span class="goal__target num">de {{ r.meta.valorMeta | currency: 'BRL' }}</span>
           </div>
 
           <dl class="goal__details">
+            <div>
+              <dt>Falta guardar</dt>
+              <dd class="num">{{ r.restante | currency: 'BRL' }}</dd>
+            </div>
             <div>
               <dt>Prazo</dt>
               <dd class="num">{{ r.meta.dataMeta | date: 'dd/MM/yyyy' }}</dd>
@@ -131,21 +135,21 @@
                     [queryParams]="{ metaId: r.meta.metaId }"
                     [attr.aria-label]="'Ver os aportes da meta ' + r.meta.nome"
                   >
-                    {{ r.meta.valorAportado | currency: 'BRL' }} ({{ r.meta.quantidadeAportes }})
+                    {{ r.meta.valorAportado | currency: 'BRL' }}
                   </a>
+                  <span class="goal__count">
+                    {{ r.meta.quantidadeAportes === 1 ? '1 aporte' : r.meta.quantidadeAportes + ' aportes' }}
+                  </span>
                 } @else {
                   <span class="text-secondary">Nenhum</span>
                 }
               </dd>
             </div>
-            <div>
-              <dt>Falta guardar</dt>
-              <dd class="num">{{ r.restante | currency: 'BRL' }}</dd>
-            </div>
           </dl>
 
           <footer class="goal__footer">
             <span class="goal__deadline" [class.negative]="r.situacao === 'vencida'">
+              <app-icon [nome]="r.situacao === 'vencida' ? 'alerta' : 'relogio'" [tamanho]="14" />
               {{ r.prazo }}
             </span>
             <div class="list__actions">

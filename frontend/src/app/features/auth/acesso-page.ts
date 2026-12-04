@@ -6,13 +6,15 @@ import { AuthService, Usuario } from '../../core/auth/auth.service';
 import { destinoSeguro } from '../../core/auth/guards';
 import { mensagemDeErro } from '../../core/http-error';
 import { Icon } from '../../shared/icon';
+import { Logo } from '../../shared/logo';
 
 export type ModoAcesso = 'entrar' | 'cadastro';
 
 /** Login e cadastro: a mesma tela, com o modo vindo da rota (`data.modo`). */
 @Component({
   selector: 'app-acesso-page',
-  imports: [ReactiveFormsModule, RouterLink, Icon],
+  imports: [ReactiveFormsModule, RouterLink, Icon, Logo],
+  host: { class: 'auth-page' },
   templateUrl: './acesso-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -25,6 +27,7 @@ export class AcessoPage {
   protected readonly cadastro = computed(() => this.modo() === 'cadastro');
   private readonly retorno = destinoSeguro(this.route.snapshot.queryParamMap.get('retorno'));
 
+  protected readonly ano = new Date().getFullYear();
   protected readonly enviando = signal(false);
   protected readonly enviado = signal(false);
   protected readonly erro = signal<string | null>(null);

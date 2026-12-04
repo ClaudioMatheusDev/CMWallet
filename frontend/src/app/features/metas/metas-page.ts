@@ -9,6 +9,7 @@ import { Conta, Meta } from '../../core/models';
 import { soma } from '../../core/rotulos';
 import { ContasService } from '../../core/services/contas.service';
 import { MetasService } from '../../core/services/metas.service';
+import { AnelProgresso } from '../../shared/anel-progresso';
 import { Dialog } from '../../shared/dialog';
 import { EmptyState } from '../../shared/empty-state';
 import { Icon } from '../../shared/icon';
@@ -19,6 +20,7 @@ import { ROTULO_SITUACAO, ResumoMeta, resumirMeta } from './resumo-meta';
 @Component({
   selector: 'app-metas-page',
   imports: [
+    AnelProgresso,
     CurrencyPipe,
     DatePipe,
     DecimalPipe,

@@ -3,10 +3,7 @@
 @if (auth.autenticado()) {
   <div class="shell">
     <header class="mobile-bar">
-      <a class="brand" routerLink="/">
-        <span class="brand__mark" aria-hidden="true">CM</span>
-        <span class="brand__name">CMWallet</span>
-      </a>
+      <a routerLink="/" aria-label="CMWallet, ir para a visão geral"><app-logo /></a>
       <button
         type="button"
         class="icon-btn"
@@ -20,10 +17,7 @@
     </header>
 
     <aside class="sidebar" id="navegacao" [class.sidebar--aberta]="menuAberto()">
-      <a class="brand sidebar__brand" routerLink="/">
-        <span class="brand__mark" aria-hidden="true">CM</span>
-        <span class="brand__name">CMWallet</span>
-      </a>
+      <a class="sidebar__brand" routerLink="/"><app-logo /></a>
 
       <nav class="nav" aria-label="Navegação principal">
         @for (grupo of navegacao; track $index) {
@@ -49,10 +43,13 @@
 
       @if (auth.usuario(); as usuario) {
         <div class="sidebar__footer">
-          <span class="sidebar__user" [title]="usuario.email">{{ usuario.email }}</span>
-          <button type="button" class="btn btn--secondary btn--sm" (click)="sair()">
-            <app-icon nome="sair" [tamanho]="16" />
-            Sair
+          <span class="avatar" aria-hidden="true">{{ iniciais(usuario.email) }}</span>
+          <span class="sidebar__user" [title]="usuario.email">
+            <span class="sidebar__user-name">{{ nomeExibicao(usuario.email) }}</span>
+            <span class="sidebar__user-email">{{ usuario.email }}</span>
+          </span>
+          <button type="button" class="icon-btn sidebar__logout" aria-label="Sair" title="Sair" (click)="sair()">
+            <app-icon nome="sair" [tamanho]="18" />
           </button>
         </div>
       }
