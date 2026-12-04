@@ -106,7 +106,9 @@ export class MetasPage {
   protected async excluir(meta: Meta): Promise<void> {
     const confirmado = await this.confirmacao.confirmar({
       titulo: 'Excluir meta',
-      mensagem: `A meta "${meta.nome}" será excluída permanentemente.`,
+      mensagem: meta.quantidadeAportes
+        ? `A meta "${meta.nome}" será excluída. As ${meta.quantidadeAportes} transações ligadas a ela continuam registradas, sem vínculo com a meta.`
+        : `A meta "${meta.nome}" será excluída permanentemente.`,
       confirmar: 'Excluir',
       destrutiva: true,
     });

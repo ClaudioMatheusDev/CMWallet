@@ -1,4 +1,5 @@
 using CMWallet.Domain.Entities;
+using CMWallet.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -22,5 +23,11 @@ public class ContaConfiguration : IEntityTypeConfiguration<Conta>
 
         entity.Property(c => c.Versao)
             .IsRowVersion();
+
+        // Sem cascata: excluir um usuário não apaga dados financeiros por acidente.
+        entity.HasOne<Usuario>()
+            .WithMany()
+            .HasForeignKey(c => c.UsuarioId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

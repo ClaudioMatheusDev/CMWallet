@@ -107,6 +107,25 @@
       </div>
     </div>
 
+    @if (metasDaConta().length) {
+      <div class="field">
+        <label class="field__label" for="tx-meta">Meta (opcional)</label>
+        <select id="tx-meta" class="select" formControlName="metaId" aria-describedby="tx-meta-dica">
+          <option [ngValue]="null">Nenhuma</option>
+          @for (m of metasDaConta(); track m.metaId) {
+            <option [ngValue]="m.metaId">{{ m.nome }}</option>
+          }
+        </select>
+        <p class="field__hint" id="tx-meta-dica">
+          {{
+            tipo() === TipoMovimento.Entrada
+              ? 'A entrada soma ao valor guardado da meta.'
+              : 'A saída é um resgate: subtrai do valor guardado da meta.'
+          }}
+        </p>
+      </div>
+    }
+
     <label class="checkbox">
       <input type="checkbox" formControlName="pago" />
       <span>{{ tipo() === TipoMovimento.Entrada ? 'Valor já recebido' : 'Valor já pago' }}</span>

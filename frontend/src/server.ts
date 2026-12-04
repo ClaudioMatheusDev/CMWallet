@@ -11,6 +11,9 @@ import { proxyDaApi } from './api-proxy';
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
+
+// Atrás de um proxy HTTPS (rede privada), usa o esquema original em req.protocol, repassado à API.
+app.set('trust proxy', 'loopback, linklocal, uniquelocal');
 const angularApp = new AngularNodeAppEngine();
 
 /**

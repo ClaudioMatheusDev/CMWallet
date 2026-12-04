@@ -1,4 +1,5 @@
 using CMWallet.Application.Dtos;
+using CMWallet.Application.Exceptions;
 using CMWallet.Application.Services;
 using CMWallet.Domain.Entities;
 using CMWallet.Domain.Enums;
@@ -23,11 +24,13 @@ public class RepositoriosTests : IAsyncLifetime
         _sql = sql;
     }
 
-    public async Task InitializeAsync() => _connectionString = await _sql.CriarBancoAsync();
+    private const string Usuario = "usuario-a";
+
+    public async Task InitializeAsync() => _connectionString = await _sql.CriarBancoComUsuarioAsync(Usuario);
 
     public Task DisposeAsync() => Task.CompletedTask;
 
-    private ApplicationDbContext NovoContexto() => SqlServerFixture.CriarContexto(_connectionString);
+    private ApplicationDbContext NovoContexto(string usuarioId = Usuario) => SqlServerFixture.CriarContexto(_connectionString, usuarioId);
 
     [Fact]
     public async Task SaldoAtual_SomaApenasTransacoesPagasDaPropriaConta()
@@ -209,6 +212,97 @@ public class RepositoriosTests : IAsyncLifetime
         Assert.Equal("Corrente", meta.ContaNome);
     }
 
+    [Fact]
+    public async Task Meta_ValorAtual_SomaValorInicialEAportesPagosMenosResgates()
+    {
+        var (conta, _, salario, mercado) = await CriarCadastroBasicoAsync();
+        int metaId;
+        await using (var contexto = NovoContexto())
+        {
+            var meta = new MetaFinanceira { Nome = "Viagem", ValorMeta = 5000m, ValorInicial = 100m, DataMeta = new DateOnly(2027, 7, 1), ContaId = conta.ContaId };
+            contexto.MetasFinanceiras.Add(meta);
+            await contexto.SaveChangesAsync();
+            metaId = meta.MetaId;
+        }
+        await AdicionarTransacoesAsync(
+            Nova(conta, salario, 300m, new DateOnly(2026, 10, 5), pago: true, metaId),
+            Nova(conta, salario, 200m, new DateOnly(2026, 11, 5), pago: true, metaId),
+            Nova(conta, salario, 999m, new DateOnly(2026, 12, 5), pago: false, metaId),
+            Nova(conta, mercado, 50m, new DateOnly(2026, 11, 20), pago: true, metaId),
+            Nova(conta, salario, 700m, new DateOnly(2026, 10, 6), pago: true));
+
+        await using var leitura = NovoContexto();
+        var dto = await new MetaService(new MetaRepository(leitura), new ContaRepository(leitura)).BuscarMetaPorIdAsync(metaId);
+
+        Assert.Equal(450m, dto.ValorAportado);
+        Assert.Equal(550m, dto.ValorAtual);
+        Assert.Equal(4, dto.QuantidadeAportes);
+    }
+
+    [Fact]
+    public async Task ExcluirMeta_MantemAsTransacoesSemVinculo()
+    {
+        var (conta, _, salario, _) = await CriarCadastroBasicoAsync();
+        var meta = new MetaFinanceira { Nome = "Viagem", ValorMeta = 100m, DataMeta = new DateOnly(2027, 1, 1), ContaId = conta.ContaId };
+        await using (var contexto = NovoContexto())
+        {
+            contexto.MetasFinanceiras.Add(meta);
+            await contexto.SaveChangesAsync();
+        }
+        await AdicionarTransacoesAsync(Nova(conta, salario, 10m, new DateOnly(2026, 10, 1), pago: true, meta.MetaId));
+
+        await using (var contexto = NovoContexto())
+        {
+            await new MetaService(new MetaRepository(contexto), new ContaRepository(contexto)).ApagarMetaAsync(meta.MetaId);
+        }
+
+        await using var leitura = NovoContexto();
+        var transacao = await leitura.Transacoes.SingleAsync();
+        Assert.Null(transacao.MetaId);
+    }
+
+    [Fact]
+    public async Task Usuarios_NaoEnxergamNemUsamDadosUmDoOutro()
+    {
+        var (conta, _, salario, _) = await CriarCadastroBasicoAsync();
+        await AdicionarTransacoesAsync(Nova(conta, salario, 10m, new DateOnly(2026, 10, 1), pago: true));
+        await SqlServerFixture.CriarUsuarioAsync(_connectionString, "usuario-b");
+
+        await using var contextoB = NovoContexto("usuario-b");
+        Assert.Empty(await new ContaRepository(contextoB).ListarContasComSaldoAsync());
+        Assert.Null(await new ContaRepository(contextoB).BuscarContaComSaldoAsync(conta.ContaId));
+        Assert.Empty(await contextoB.Transacoes.ToListAsync());
+        Assert.False(await new CategoriaRepository(contextoB).ExisteCategoriaComNomeAsync("Mercado", Tipo.Saida, null));
+
+        // Lançar na conta de outro usuário falha como se a conta não existisse.
+        var servico = new TransacaoService(new TransacaoRepository(contextoB), new ContaRepository(contextoB),
+            new CategoriaRepository(contextoB), new MetaRepository(contextoB), TimeProvider.System);
+        await Assert.ThrowsAsync<ContaNaoEncontradaException>(() => servico.CriarTransacaoAsync(new TransacaoCriarDto
+        {
+            Descricao = "Invasão",
+            Valor = 1m,
+            Tipo = Tipo.Entrada,
+            CategoriaId = salario.CategoriaId,
+            ContaId = conta.ContaId
+        }));
+
+        // O mesmo nome de categoria pode existir para usuários diferentes.
+        contextoB.Categorias.Add(new Categoria { Nome = "Mercado", Tipo = Tipo.Saida });
+        await contextoB.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task SemUsuario_NaoEnxergaNadaENaoGrava()
+    {
+        await CriarCadastroBasicoAsync();
+
+        await using var anonimo = SqlServerFixture.CriarContexto(_connectionString);
+        Assert.Empty(await anonimo.Contas.ToListAsync());
+
+        anonimo.Categorias.Add(new Categoria { Nome = "X", Tipo = Tipo.Saida });
+        await Assert.ThrowsAsync<InvalidOperationException>(() => anonimo.SaveChangesAsync());
+    }
+
     private async Task<(Conta Conta, Conta Outra, Categoria Salario, Categoria Mercado)> CriarCadastroBasicoAsync(decimal saldoInicial = 0m)
     {
         await using var contexto = NovoContexto();
@@ -229,7 +323,7 @@ public class RepositoriosTests : IAsyncLifetime
         await contexto.SaveChangesAsync();
     }
 
-    private static Transacao Nova(Conta conta, Categoria categoria, decimal valor, DateOnly data, bool pago) => new()
+    private static Transacao Nova(Conta conta, Categoria categoria, decimal valor, DateOnly data, bool pago, int? metaId = null) => new()
     {
         Descricao = $"{categoria.Nome} {data:dd/MM}",
         Valor = valor,
@@ -238,6 +332,7 @@ public class RepositoriosTests : IAsyncLifetime
         CategoriaId = categoria.CategoriaId,
         ContaId = conta.ContaId,
         Pago = pago,
+        MetaId = metaId,
         DataCriacao = Agora
     };
 }

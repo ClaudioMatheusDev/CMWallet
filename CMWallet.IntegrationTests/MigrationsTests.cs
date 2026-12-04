@@ -33,8 +33,8 @@ public class MigrationsTests
 
         await migrator.MigrateAsync();
 
-        var categorias = await contexto.Categorias.OrderBy(c => c.CategoriaId).Select(c => c.Nome).ToListAsync();
+        var categorias = await contexto.Categorias.IgnoreQueryFilters().OrderBy(c => c.CategoriaId).Select(c => c.Nome).ToListAsync();
         Assert.Equal(["Mercado", "mercado (2)", "Mercado"], categorias);
-        Assert.Equal("Meta", await contexto.MetasFinanceiras.Select(m => m.Nome).SingleAsync());
+        Assert.Equal("Meta", await contexto.MetasFinanceiras.IgnoreQueryFilters().Select(m => m.Nome).SingleAsync());
     }
 }

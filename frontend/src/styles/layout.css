@@ -71,6 +71,77 @@
   padding: 0 8px;
 }
 
+.sidebar__footer {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar__user {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Login e cadastro */
+
+.auth-layout {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+.auth {
+  width: 100%;
+  max-width: 400px;
+}
+
+.auth__card {
+  display: grid;
+  gap: 8px;
+  padding: 28px;
+}
+
+.auth__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.auth__title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.auth__subtitle {
+  color: var(--text-secondary);
+}
+
+.auth__form {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.auth__submit {
+  width: 100%;
+  justify-content: center;
+}
+
+.auth__switch {
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-align: center;
+}
+
 .nav {
   display: grid;
   gap: 20px;

@@ -1,5 +1,5 @@
 <div class="page">
-  <app-page-header titulo="Metas" descricao="Objetivos de economia com valor e prazo definidos.">
+  <app-page-header titulo="Metas" descricao="Objetivos de economia. Ligue transações a uma meta para registrar aportes.">
     <button
       type="button"
       class="btn btn--primary"
@@ -120,6 +120,23 @@
             <div>
               <dt>Prazo</dt>
               <dd class="num">{{ r.meta.dataMeta | date: 'dd/MM/yyyy' }}</dd>
+            </div>
+            <div>
+              <dt>Aportes</dt>
+              <dd>
+                @if (r.meta.quantidadeAportes) {
+                  <a
+                    class="num"
+                    routerLink="/transacoes"
+                    [queryParams]="{ metaId: r.meta.metaId }"
+                    [attr.aria-label]="'Ver os aportes da meta ' + r.meta.nome"
+                  >
+                    {{ r.meta.valorAportado | currency: 'BRL' }} ({{ r.meta.quantidadeAportes }})
+                  </a>
+                } @else {
+                  <span class="text-secondary">Nenhum</span>
+                }
+              </dd>
             </div>
             <div>
               <dt>Falta guardar</dt>

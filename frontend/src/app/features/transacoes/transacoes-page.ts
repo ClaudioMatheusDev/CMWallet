@@ -11,12 +11,14 @@ import {
   Categoria,
   Conta,
   FiltroTransacoes,
+  Meta,
   Pagina,
   TipoMovimento,
   Transacao,
 } from '../../core/models';
 import { CategoriasService } from '../../core/services/categorias.service';
 import { ContasService } from '../../core/services/contas.service';
+import { MetasService } from '../../core/services/metas.service';
 import { TransacoesService } from '../../core/services/transacoes.service';
 import { Dialog } from '../../shared/dialog';
 import { EmptyState } from '../../shared/empty-state';
@@ -48,6 +50,7 @@ export class TransacoesPage {
   private readonly transacoesService = inject(TransacoesService);
   private readonly contasService = inject(ContasService);
   private readonly categoriasService = inject(CategoriasService);
+  private readonly metasService = inject(MetasService);
   private readonly toast = inject(ToastService);
   private readonly confirmacao = inject(ConfirmacaoService);
   private readonly route = inject(ActivatedRoute);
@@ -57,6 +60,7 @@ export class TransacoesPage {
 
   protected readonly contas = signal<Conta[]>([]);
   protected readonly categorias = signal<Categoria[]>([]);
+  protected readonly metas = signal<Meta[]>([]);
   private readonly cadastrosCarregados = signal(false);
   protected readonly faltamCadastros = computed(
     () => this.cadastrosCarregados() && (!this.contas().length || !this.categorias().length),
@@ -72,6 +76,8 @@ export class TransacoesPage {
     contaId: [null as number | null],
     categoriaId: [null as number | null],
     tipo: [null as TipoMovimento | null],
+    // Vem de /transacoes?metaId=… (link "Aportes" na página de metas).
+    metaId: [numeroDoParametro(this.route.snapshot.queryParamMap.get('metaId'))],
     dataInicio: [''],
     dataFim: [''],
   });
@@ -81,7 +87,12 @@ export class TransacoesPage {
   protected readonly filtrosAtivos = computed(() => {
     const f = this.valoresFiltro();
     return (
-      f.contaId != null || f.categoriaId != null || f.tipo != null || !!f.dataInicio || !!f.dataFim
+      f.contaId != null ||
+      f.categoriaId != null ||
+      f.tipo != null ||
+      f.metaId != null ||
+      !!f.dataInicio ||
+      !!f.dataFim
     );
   });
 
@@ -141,12 +152,17 @@ export class TransacoesPage {
       this.recarregar$.next();
     });
 
-    forkJoin({ contas: this.contasService.listar(), categorias: this.categoriasService.listar() })
+    forkJoin({
+      contas: this.contasService.listar(),
+      categorias: this.categoriasService.listar(),
+      metas: this.metasService.listar(),
+    })
       .pipe(takeUntilDestroyed())
       .subscribe({
-        next: ({ contas, categorias }) => {
+        next: ({ contas, categorias, metas }) => {
           this.contas.set(contas);
           this.categorias.set(categorias);
+          this.metas.set(metas);
           this.cadastrosCarregados.set(true);
           this.abrirFormularioSeSolicitado();
         },
@@ -213,7 +229,12 @@ export class TransacoesPage {
   /** Atende ao atalho "Nova transação" da visão geral (`/transacoes?nova=1`). */
   private abrirFormularioSeSolicitado(): void {
     if (!this.route.snapshot.queryParamMap.has('nova')) return;
-    this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { nova: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
     this.novaTransacao();
   }
 
@@ -223,10 +244,16 @@ export class TransacoesPage {
       contaId: f.contaId ?? undefined,
       categoriaId: f.categoriaId ?? undefined,
       tipo: f.tipo ?? undefined,
+      metaId: f.metaId ?? undefined,
       dataInicio: f.dataInicio || undefined,
       dataFim: f.dataFim || undefined,
       pagina: this.pagina(),
       tamanhoPagina: TAMANHO_PAGINA,
     };
   }
+}
+
+function numeroDoParametro(valor: string | null): number | null {
+  const numero = Number(valor);
+  return valor && Number.isInteger(numero) && numero > 0 ? numero : null;
 }

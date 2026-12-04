@@ -1,4 +1,5 @@
 using CMWallet.Domain.Entities;
+using CMWallet.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -38,6 +39,18 @@ public class TransacaoConfiguration : IEntityTypeConfiguration<Transacao>
         entity.HasOne(t => t.Categoria)
             .WithMany(c => c.Transacoes)
             .HasForeignKey(t => t.CategoriaId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Excluir a meta mantém as transações; elas só deixam de contar como aporte.
+        entity.HasOne(t => t.Meta)
+            .WithMany(m => m.Aportes)
+            .HasForeignKey(t => t.MetaId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // Sem cascata: excluir um usuário não apaga dados financeiros por acidente.
+        entity.HasOne<Usuario>()
+            .WithMany()
+            .HasForeignKey(t => t.UsuarioId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // Listagem por conta ordenada por data, e filtros/resumos por período.

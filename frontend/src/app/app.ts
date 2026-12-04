@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AuthService } from './core/auth/auth.service';
 import { ConfirmDialog } from './shared/confirm-dialog';
 import { Icon, NomeIcone } from './shared/icon';
 import { ToastOutlet } from './shared/toast-outlet';
@@ -25,6 +26,8 @@ interface GrupoNavegacao {
   host: { '(document:keydown.escape)': 'menuAberto.set(false)' },
 })
 export class App {
+  protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   protected readonly menuAberto = signal(false);
 
   protected readonly navegacao: readonly GrupoNavegacao[] = [
@@ -45,12 +48,16 @@ export class App {
   ];
 
   constructor() {
-    inject(Router)
-      .events.pipe(
+    this.router.events
+      .pipe(
         filter((evento) => evento instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
       .subscribe(() => this.menuAberto.set(false));
+  }
+
+  protected sair(): void {
+    this.auth.sair().subscribe(() => this.router.navigate(['/entrar']));
   }
 
   protected alternarMenu(): void {

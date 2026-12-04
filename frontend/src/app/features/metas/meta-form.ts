@@ -37,7 +37,7 @@ export class MetaForm implements OnInit {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     nome: ['', [textoObrigatorio, Validators.maxLength(100)]],
     valorMeta: [null as number | null, [Validators.required, Validators.min(0.01)]],
-    valorAtual: [0 as number | null, [Validators.required, Validators.min(0)]],
+    valorInicial: [0 as number | null, [Validators.required, Validators.min(0)]],
     dataMeta: [paraDataISO(somarMeses(new Date(), 6)), Validators.required],
     contaId: [null as number | null, Validators.required],
   });
@@ -48,7 +48,7 @@ export class MetaForm implements OnInit {
       this.form.setValue({
         nome: meta.nome,
         valorMeta: meta.valorMeta,
-        valorAtual: meta.valorAtual,
+        valorInicial: meta.valorInicial,
         dataMeta: meta.dataMeta.slice(0, 10),
         contaId: meta.contaId,
       });
@@ -73,7 +73,7 @@ export class MetaForm implements OnInit {
     const dados: MetaInput = {
       nome: valores.nome.trim(),
       valorMeta: valores.valorMeta ?? 0,
-      valorAtual: valores.valorAtual ?? 0,
+      valorInicial: valores.valorInicial ?? 0,
       dataMeta: valores.dataMeta,
       contaId: valores.contaId ?? 0,
     };

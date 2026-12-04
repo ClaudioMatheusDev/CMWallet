@@ -40,7 +40,7 @@ public class MetaServiceTests
     [Fact]
     public async Task Criar_Valida_PersisteMeta()
     {
-        var dto = new MetaCriarDto { Nome = " Viagem ", ValorMeta = 100, ValorAtual = 10, DataMeta = new DateOnly(2027, 1, 1), ContaId = 1 };
+        var dto = new MetaCriarDto { Nome = " Viagem ", ValorMeta = 100, ValorInicial = 10, DataMeta = new DateOnly(2027, 1, 1), ContaId = 1 };
 
         await _service.CriarMetaAsync(dto);
 
@@ -59,19 +59,38 @@ public class MetaServiceTests
     [Fact]
     public async Task Buscar_RetornaNomeDaMetaENomeDaConta()
     {
-        _metas.BuscarMetaPorIdAsync(5, Arg.Any<CancellationToken>()).Returns(new MetaFinanceira
-        {
-            MetaId = 5,
-            Nome = "Reserva de emergência",
-            ValorMeta = 1000,
-            DataMeta = new DateOnly(2027, 6, 30),
-            ContaId = 1,
-            Conta = new Conta { ContaId = 1, Nome = "Poupança" }
-        });
+        _metas.BuscarMetaComValorAsync(5, Arg.Any<CancellationToken>()).Returns(new MetaComValor(
+            new MetaFinanceira { MetaId = 5, Nome = "Reserva de emergência", ValorMeta = 1000, ValorInicial = 100, DataMeta = new DateOnly(2027, 6, 30), ContaId = 1 },
+            "Poupança",
+            ValorAportado: 250,
+            QuantidadeAportes: 3));
 
         var meta = await _service.BuscarMetaPorIdAsync(5);
 
         Assert.Equal("Reserva de emergência", meta.Nome);
         Assert.Equal("Poupança", meta.ContaNome);
+        Assert.Equal(250, meta.ValorAportado);
+        Assert.Equal(350, meta.ValorAtual);
+        Assert.Equal(3, meta.QuantidadeAportes);
+    }
+
+    [Fact]
+    public async Task Atualizar_TrocandoAContaDeMetaComAportes_LancaConflito()
+    {
+        var meta = new MetaFinanceira { MetaId = 5, Nome = "Viagem", ValorMeta = 100, ContaId = 1 };
+        _metas.BuscarMetaParaEdicaoAsync(5, Arg.Any<CancellationToken>()).Returns(meta);
+        _metas.ContarAportesAsync(5, Arg.Any<CancellationToken>()).Returns(2);
+        _contas.ExisteContaAsync(2, Arg.Any<CancellationToken>()).Returns(true);
+
+        var ex = await Assert.ThrowsAsync<ConflitoNegocioException>(() => _service.AtualizarMetaAsync(5, new MetaAtualizarDto
+        {
+            Nome = "Viagem",
+            ValorMeta = 100,
+            DataMeta = new DateOnly(2027, 1, 1),
+            ContaId = 2
+        }));
+
+        Assert.Contains("2 aportes", ex.Message);
+        Assert.Equal(1, meta.ContaId);
     }
 }

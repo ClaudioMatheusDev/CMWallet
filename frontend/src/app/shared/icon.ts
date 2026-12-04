@@ -36,6 +36,7 @@ const ICONES = {
   'seta-direita': ['M5 12h14', 'm12 5 7 7-7 7'],
   alerta: ['M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z', 'M12 8v4', 'M12 16h.01'],
   check: ['M20 6 9 17l-5-5'],
+  sair: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'm16 17 5-5-5-5', 'M21 12H9'],
   entrada: ['M17 7 7 17', 'M17 17H7V7'],
   saida: ['M7 17 17 7', 'M7 7h10v10'],
 } as const satisfies Record<string, readonly string[]>;

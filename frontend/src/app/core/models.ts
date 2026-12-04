@@ -56,6 +56,9 @@ export interface Transacao {
   contaId: number;
   contaNome: string;
   pago: boolean;
+  /** Meta da qual a transação é aporte (entrada) ou resgate (saída). */
+  metaId: number | null;
+  metaNome: string | null;
   /** Versão do registro (base64), devolvida na atualização para detectar edições simultâneas. */
   versao: string;
 }
@@ -69,6 +72,7 @@ export interface TransacaoInput {
   categoriaId: number;
   contaId: number;
   pago: boolean;
+  metaId: number | null;
   /** Versão lida do registro; só na atualização. */
   versao?: string;
 }
@@ -78,6 +82,7 @@ export interface FiltroTransacoes {
   contaId?: number;
   categoriaId?: number;
   tipo?: TipoMovimento;
+  metaId?: number;
   dataInicio?: string;
   dataFim?: string;
   pagina: number;
@@ -96,6 +101,12 @@ export interface Meta {
   metaId: number;
   nome: string;
   valorMeta: number;
+  /** Valor guardado antes de acompanhar a meta pelo app. */
+  valorInicial: number;
+  /** Entradas pagas ligadas à meta menos saídas pagas (resgates). */
+  valorAportado: number;
+  quantidadeAportes: number;
+  /** `valorInicial + valorAportado`, calculado pela API. */
   valorAtual: number;
   dataMeta: string;
   contaId: number;
@@ -139,7 +150,7 @@ export interface ResumoCategoria {
 export interface MetaInput {
   nome: string;
   valorMeta: number;
-  valorAtual: number;
+  valorInicial: number;
   /** Data no formato `yyyy-MM-dd`. */
   dataMeta: string;
   contaId: number;

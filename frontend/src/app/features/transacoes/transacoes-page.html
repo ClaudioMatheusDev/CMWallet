@@ -63,6 +63,18 @@
         </select>
       </div>
 
+      @if (metas().length) {
+        <div class="field">
+          <label class="field__label" for="filtro-meta">Meta</label>
+          <select id="filtro-meta" class="select select--sm" formControlName="metaId">
+            <option [ngValue]="null">Todas</option>
+            @for (m of metas(); track m.metaId) {
+              <option [ngValue]="m.metaId">{{ m.nome }}</option>
+            }
+          </select>
+        </div>
+      }
+
       <div class="field">
         <label class="field__label" for="filtro-inicio">De</label>
         <input id="filtro-inicio" class="input input--sm" type="date" formControlName="dataInicio" />
@@ -135,7 +147,12 @@
             @for (t of itens(); track t.transacaoId) {
               <tr>
                 <td class="nowrap text-secondary num">{{ t.data | date: 'dd/MM/yyyy' }}</td>
-                <td class="table__primary">{{ t.descricao }}</td>
+                <td class="table__primary">
+                  {{ t.descricao }}
+                  @if (t.metaNome) {
+                    <span class="badge badge--neutro" title="Aporte da meta">{{ t.metaNome }}</span>
+                  }
+                </td>
                 <td>{{ t.categoriaNome }}</td>
                 <td class="text-secondary">{{ t.contaNome }}</td>
                 <td>
@@ -220,6 +237,7 @@
       [transacao]="emEdicao() ?? null"
       [contas]="contas()"
       [categorias]="categorias()"
+      [metas]="metas()"
       (salvo)="aoSalvar()"
       (cancelado)="fecharFormulario()"
     />
