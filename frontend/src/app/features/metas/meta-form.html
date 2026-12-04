@@ -1,5 +1,22 @@
 <form [formGroup]="form" (ngSubmit)="salvar()" novalidate>
   <div class="dialog__body">
+    <div class="field">
+      <label class="field__label" for="meta-nome">Nome</label>
+      <input
+        id="meta-nome"
+        class="input"
+        type="text"
+        maxlength="100"
+        placeholder="Ex.: Reserva de emergência"
+        formControlName="nome"
+        autofocus
+        [attr.aria-invalid]="invalido('nome')"
+      />
+      @if (invalido('nome')) {
+        <p class="field__error">Informe o nome da meta.</p>
+      }
+    </div>
+
     <div class="form-grid">
       <div class="field">
         <label class="field__label" for="meta-valor">Valor da meta</label>
@@ -14,7 +31,6 @@
             step="0.01"
             placeholder="0,00"
             formControlName="valorMeta"
-            autofocus
             [attr.aria-invalid]="invalido('valorMeta')"
           />
         </div>

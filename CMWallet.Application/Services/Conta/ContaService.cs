@@ -77,6 +77,11 @@ namespace CMWallet.Application.Services
             conta.TipoConta = dto.TipoConta;
             conta.DataAtualizacao = _timeProvider.GetUtcNow().UtcDateTime;
 
+            if (dto.Versao is { Length: > 0 })
+            {
+                conta.Versao = dto.Versao;
+            }
+
             await _contaRepository.SalvarAlteracoesAsync(cancellationToken);
         }
 
@@ -94,7 +99,8 @@ namespace CMWallet.Application.Services
             SaldoAtual = item.SaldoAtual,
             TipoConta = item.Conta.TipoConta,
             DataCriacao = item.Conta.DataCriacao,
-            DataAtualizacao = item.Conta.DataAtualizacao
+            DataAtualizacao = item.Conta.DataAtualizacao,
+            Versao = item.Conta.Versao
         };
     }
 }

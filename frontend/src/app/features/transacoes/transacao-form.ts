@@ -112,7 +112,7 @@ export class TransacaoForm implements OnInit {
 
     const existente = this.transacao();
     const requisicao: Observable<unknown> = existente
-      ? this.service.atualizar(existente.transacaoId, dados)
+      ? this.service.atualizar(existente.transacaoId, { ...dados, versao: existente.versao })
       : this.service.criar(dados);
 
     this.salvando.set(true);

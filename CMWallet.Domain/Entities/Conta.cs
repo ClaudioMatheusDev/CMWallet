@@ -10,6 +10,9 @@ namespace CMWallet.Domain.Entities
         public TipoConta TipoConta { get; set; }
         public DateTime DataCriacao { get; set; }
         public DateTime DataAtualizacao { get; set; }
+
+        /// <summary>Versão do registro (rowversion), usada para detectar edições simultâneas.</summary>
+        public byte[] Versao { get; set; } = [];
         public ICollection<Transacao> Transacoes { get; set; } = new List<Transacao>();
         public ICollection<MetaFinanceira> MetasFinanceiras { get; set; } = new List<MetaFinanceira>();
     }

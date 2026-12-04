@@ -66,7 +66,7 @@ export class CategoriaForm implements OnInit {
 
     const existente = this.categoria();
     const requisicao: Observable<unknown> = existente
-      ? this.service.atualizar(existente.categoriaId, dados)
+      ? this.service.atualizar(existente.categoriaId, { ...dados, versao: existente.versao })
       : this.service.criar(dados);
 
     this.salvando.set(true);

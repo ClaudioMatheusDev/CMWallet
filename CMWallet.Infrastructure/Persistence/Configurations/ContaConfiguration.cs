@@ -19,5 +19,8 @@ public class ContaConfiguration : IEntityTypeConfiguration<Conta>
 
         entity.Property(c => c.TipoConta)
             .IsRequired();
+
+        entity.Property(c => c.Versao)
+            .IsRowVersion();
     }
 }

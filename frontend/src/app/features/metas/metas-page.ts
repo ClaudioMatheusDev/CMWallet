@@ -46,8 +46,7 @@ export class MetasPage {
   protected readonly erro = signal<string | null>(null);
 
   protected readonly resumos = computed<ResumoMeta[]>(() => {
-    const nomes = new Map(this.contas().map((c) => [c.contaId, c.nome]));
-    return this.metas().map((m) => resumirMeta(m, nomes.get(m.contaId) ?? `Conta #${m.contaId}`));
+    return this.metas().map((m) => resumirMeta(m));
   });
   protected readonly totalGuardado = computed(() => soma(this.metas().map((m) => m.valorAtual)));
   protected readonly totalObjetivo = computed(() => soma(this.metas().map((m) => m.valorMeta)));
@@ -107,7 +106,7 @@ export class MetasPage {
   protected async excluir(meta: Meta): Promise<void> {
     const confirmado = await this.confirmacao.confirmar({
       titulo: 'Excluir meta',
-      mensagem: 'A meta será excluída permanentemente.',
+      mensagem: `A meta "${meta.nome}" será excluída permanentemente.`,
       confirmar: 'Excluir',
       destrutiva: true,
     });

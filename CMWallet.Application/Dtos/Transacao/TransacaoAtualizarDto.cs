@@ -25,5 +25,11 @@ namespace CMWallet.Application.Dtos
         public int ContaId { get; set; }
 
         public bool Pago { get; set; }
+
+        /// <summary>
+        /// Versão recebida na leitura. Quando informada, a alteração é recusada (409) se o registro
+        /// tiver sido modificado depois disso.
+        /// </summary>
+        public byte[]? Versao { get; set; }
     }
 }

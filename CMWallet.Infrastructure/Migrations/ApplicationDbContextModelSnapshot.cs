@@ -38,7 +38,16 @@ namespace CMWallet.Infrastructure.Migrations
                     b.Property<int>("Tipo")
                         .HasColumnType("int");
 
+                    b.Property<byte[]>("Versao")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.HasKey("CategoriaId");
+
+                    b.HasIndex("Nome", "Tipo")
+                        .IsUnique();
 
                     b.ToTable("Categorias");
                 });
@@ -68,6 +77,12 @@ namespace CMWallet.Infrastructure.Migrations
                     b.Property<int>("TipoConta")
                         .HasColumnType("int");
 
+                    b.Property<byte[]>("Versao")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.HasKey("ContaId");
 
                     b.ToTable("Contas");
@@ -87,11 +102,22 @@ namespace CMWallet.Infrastructure.Migrations
                     b.Property<DateOnly>("DataMeta")
                         .HasColumnType("date");
 
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<decimal>("ValorAtual")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("ValorMeta")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<byte[]>("Versao")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.HasKey("MetaId");
 
@@ -133,6 +159,12 @@ namespace CMWallet.Infrastructure.Migrations
 
                     b.Property<decimal>("Valor")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<byte[]>("Versao")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.HasKey("TransacaoId");
 

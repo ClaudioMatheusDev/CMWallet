@@ -22,6 +22,7 @@ namespace CMWallet.Application.Services
 
             var meta = new MetaFinanceira
             {
+                Nome = dto.Nome.Trim(),
                 ValorMeta = dto.ValorMeta,
                 ValorAtual = dto.ValorAtual,
                 DataMeta = dto.DataMeta!.Value,
@@ -65,10 +66,16 @@ namespace CMWallet.Application.Services
                 await GarantirContaExisteAsync(dto.ContaId, cancellationToken);
             }
 
+            meta.Nome = dto.Nome.Trim();
             meta.ValorMeta = dto.ValorMeta;
             meta.ValorAtual = dto.ValorAtual;
             meta.DataMeta = dto.DataMeta!.Value;
             meta.ContaId = dto.ContaId;
+
+            if (dto.Versao is { Length: > 0 })
+            {
+                meta.Versao = dto.Versao;
+            }
 
             await _metaRepository.SalvarAlteracoesAsync(cancellationToken);
         }
@@ -90,10 +97,13 @@ namespace CMWallet.Application.Services
         private static MetaResponseDto ParaDto(MetaFinanceira meta) => new()
         {
             MetaId = meta.MetaId,
+            Nome = meta.Nome,
             ValorMeta = meta.ValorMeta,
             ValorAtual = meta.ValorAtual,
             DataMeta = meta.DataMeta,
-            ContaId = meta.ContaId
+            ContaId = meta.ContaId,
+            ContaNome = meta.Conta?.Nome ?? string.Empty,
+            Versao = meta.Versao
         };
     }
 }

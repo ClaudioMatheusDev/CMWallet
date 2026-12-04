@@ -156,7 +156,7 @@
                 @for (m of metas(); track m.meta.metaId) {
                   <li class="list__item list__item--stacked">
                     <div class="list__row">
-                      <span class="list__title">{{ m.conta }}</span>
+                      <span class="list__title">{{ m.meta.nome }}</span>
                       <span class="num text-secondary">
                         {{ m.meta.valorAtual | currency: 'BRL' }} de
                         {{ m.meta.valorMeta | currency: 'BRL' }}
@@ -166,7 +166,7 @@
                       <span class="progress__bar" [style.width.%]="m.percentual"></span>
                     </div>
                     <span class="list__meta" [class.negative]="m.situacao === 'vencida'">
-                      {{ m.prazo }}
+                      {{ m.conta }} · {{ m.prazo }}
                     </span>
                   </li>
                 }

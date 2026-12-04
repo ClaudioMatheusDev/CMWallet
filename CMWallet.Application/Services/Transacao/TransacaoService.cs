@@ -109,6 +109,11 @@ namespace CMWallet.Application.Services
             transacao.ContaId = dto.ContaId;
             transacao.Pago = dto.Pago;
 
+            if (dto.Versao is { Length: > 0 })
+            {
+                transacao.Versao = dto.Versao;
+            }
+
             await _transacaoRepository.SalvarAlteracoesAsync(cancellationToken);
         }
 
@@ -153,7 +158,8 @@ namespace CMWallet.Application.Services
             CategoriaNome = transacao.Categoria.Nome,
             ContaId = transacao.ContaId,
             ContaNome = transacao.Conta.Nome,
-            Pago = transacao.Pago
+            Pago = transacao.Pago,
+            Versao = transacao.Versao
         };
     }
 }

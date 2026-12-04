@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+.git/
+.github/
+frontend/
+CMWallet.Tests/
+CMWallet.IntegrationTests/
+**/appsettings.Development.json
+**/*.user

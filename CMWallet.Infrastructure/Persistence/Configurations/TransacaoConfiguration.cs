@@ -26,6 +26,9 @@ public class TransacaoConfiguration : IEntityTypeConfiguration<Transacao>
         entity.Property(t => t.DataCriacao)
             .IsRequired();
 
+        entity.Property(t => t.Versao)
+            .IsRowVersion();
+
         // Excluir conta ou categoria com transações é bloqueado pelo serviço; as FKs garantem o mesmo no banco.
         entity.HasOne(t => t.Conta)
             .WithMany(c => c.Transacoes)

@@ -28,6 +28,7 @@ namespace CMWallet.Infrastructure.Repositories
         {
             return await _context.MetasFinanceiras
                 .AsNoTracking()
+                .Include(m => m.Conta)
                 .FirstOrDefaultAsync(m => m.MetaId == metaId, cancellationToken);
         }
 
@@ -35,7 +36,9 @@ namespace CMWallet.Infrastructure.Repositories
         {
             return await _context.MetasFinanceiras
                 .AsNoTracking()
+                .Include(m => m.Conta)
                 .OrderBy(m => m.DataMeta)
+                .ThenBy(m => m.Nome)
                 .ToListAsync(cancellationToken);
         }
 

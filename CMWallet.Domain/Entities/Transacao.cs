@@ -15,5 +15,8 @@ namespace CMWallet.Domain.Entities
         public Conta Conta { get; set; } = null!;
         public bool Pago { get; set; }
         public DateTime DataCriacao { get; set; }
+
+        /// <summary>Versão do registro (rowversion), usada para detectar edições simultâneas.</summary>
+        public byte[] Versao { get; set; } = [];
     }
 }

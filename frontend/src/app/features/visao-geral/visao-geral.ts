@@ -68,9 +68,8 @@ export class VisaoGeral {
   );
 
   protected readonly metas = computed(() => {
-    const nomes = new Map(this.contas().map((c) => [c.contaId, c.nome]));
     return this.dados()
-      .metas.map((m) => resumirMeta(m, nomes.get(m.contaId) ?? `Conta #${m.contaId}`, this.hoje))
+      .metas.map((m) => resumirMeta(m, this.hoje))
       .filter((m) => m.situacao !== 'concluida')
       .sort((a, b) => a.meta.dataMeta.localeCompare(b.meta.dataMeta))
       .slice(0, 4);

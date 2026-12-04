@@ -10,6 +10,10 @@ public class MetaFinanceiraConfiguration : IEntityTypeConfiguration<MetaFinancei
     {
         entity.HasKey(m => m.MetaId);
 
+        entity.Property(m => m.Nome)
+            .IsRequired()
+            .HasMaxLength(100);
+
         entity.Property(m => m.ValorMeta)
             .HasColumnType("decimal(18,2)");
 
@@ -18,6 +22,9 @@ public class MetaFinanceiraConfiguration : IEntityTypeConfiguration<MetaFinancei
 
         entity.Property(m => m.DataMeta)
             .IsRequired();
+
+        entity.Property(m => m.Versao)
+            .IsRowVersion();
 
         // Excluir uma conta com metas é bloqueado pelo serviço; a FK garante o mesmo no banco.
         entity.HasOne(m => m.Conta)

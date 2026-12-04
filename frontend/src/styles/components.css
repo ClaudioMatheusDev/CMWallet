@@ -259,10 +259,19 @@
     color 0.12s ease;
 }
 
+/*
+ * O rádio fica invisível, mas cobre a opção inteira e recebe o clique. Com `pointer-events: none`,
+ * o Chrome deixava o foco preso no rádio: clicar depois num campo de texto não o focava.
+ */
 .segmented__option input {
   position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   opacity: 0;
-  pointer-events: none;
+  cursor: pointer;
+  appearance: none;
 }
 
 .segmented__option:has(input:checked) {

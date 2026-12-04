@@ -14,5 +14,8 @@ namespace CMWallet.Application.Dtos
         public int ContaId { get; set; }
         public string ContaNome { get; set; } = string.Empty;
         public bool Pago { get; set; }
+
+        /// <summary>Versão do registro, para enviar de volta na atualização.</summary>
+        public byte[] Versao { get; set; } = [];
     }
 }

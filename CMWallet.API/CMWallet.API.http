@@ -37,7 +37,7 @@ Accept: application/json
 POST {{CMWallet_HostAddress}}/api/metas
 Content-Type: application/json
 
-{ "valorMeta": 10000, "valorAtual": 0, "dataMeta": "2027-12-31", "contaId": 1 }
+{ "nome": "Reserva de emergência", "valorMeta": 10000, "valorAtual": 0, "dataMeta": "2027-12-31", "contaId": 1 }
 
 ###
 GET {{CMWallet_HostAddress}}/api/metas

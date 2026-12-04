@@ -79,6 +79,7 @@
         <article class="card goal">
           <div class="goal__top">
             <div>
+              <p class="goal__name">{{ r.meta.nome }}</p>
               <p class="goal__account">{{ r.conta }}</p>
               <p class="goal__target num">{{ r.meta.valorMeta | currency: 'BRL' }}</p>
             </div>
@@ -135,7 +136,7 @@
                 type="button"
                 class="icon-btn"
                 title="Editar"
-                aria-label="Editar meta"
+                [attr.aria-label]="'Editar meta ' + r.meta.nome"
                 (click)="editar(r.meta)"
               >
                 <app-icon nome="editar" />
@@ -144,7 +145,7 @@
                 type="button"
                 class="icon-btn icon-btn--danger"
                 title="Excluir"
-                aria-label="Excluir meta"
+                [attr.aria-label]="'Excluir meta ' + r.meta.nome"
                 (click)="excluir(r.meta)"
               >
                 <app-icon nome="excluir" />

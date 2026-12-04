@@ -54,6 +54,12 @@
   gap: 12px;
 }
 
+.goal__name {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .goal__account {
   color: var(--text-secondary);
   font-size: 13px;

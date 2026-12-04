@@ -40,12 +40,12 @@ public class MetaServiceTests
     [Fact]
     public async Task Criar_Valida_PersisteMeta()
     {
-        var dto = new MetaCriarDto { ValorMeta = 100, ValorAtual = 10, DataMeta = new DateOnly(2027, 1, 1), ContaId = 1 };
+        var dto = new MetaCriarDto { Nome = " Viagem ", ValorMeta = 100, ValorAtual = 10, DataMeta = new DateOnly(2027, 1, 1), ContaId = 1 };
 
         await _service.CriarMetaAsync(dto);
 
         await _metas.Received(1).AdicionarMetaAsync(
-            Arg.Is<MetaFinanceira>(m => m.ValorMeta == 100 && m.ContaId == 1 && m.DataMeta == new DateOnly(2027, 1, 1)),
+            Arg.Is<MetaFinanceira>(m => m.Nome == "Viagem" && m.ValorMeta == 100 && m.ContaId == 1 && m.DataMeta == new DateOnly(2027, 1, 1)),
             Arg.Any<CancellationToken>());
         await _metas.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
@@ -54,5 +54,24 @@ public class MetaServiceTests
     public async Task Apagar_Inexistente_LancaMetaNaoEncontrada()
     {
         await Assert.ThrowsAsync<MetaNaoEncontradaException>(() => _service.ApagarMetaAsync(9));
+    }
+
+    [Fact]
+    public async Task Buscar_RetornaNomeDaMetaENomeDaConta()
+    {
+        _metas.BuscarMetaPorIdAsync(5, Arg.Any<CancellationToken>()).Returns(new MetaFinanceira
+        {
+            MetaId = 5,
+            Nome = "Reserva de emergência",
+            ValorMeta = 1000,
+            DataMeta = new DateOnly(2027, 6, 30),
+            ContaId = 1,
+            Conta = new Conta { ContaId = 1, Nome = "Poupança" }
+        });
+
+        var meta = await _service.BuscarMetaPorIdAsync(5);
+
+        Assert.Equal("Reserva de emergência", meta.Nome);
+        Assert.Equal("Poupança", meta.ContaNome);
     }
 }

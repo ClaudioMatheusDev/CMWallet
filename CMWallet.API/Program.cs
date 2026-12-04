@@ -29,7 +29,7 @@ namespace CMWallet.API
                     .AllowAnyHeader()
                     .AllowAnyMethod()));
 
-            builder.Services.AddApplication();
+            builder.Services.AddApplication(builder.Configuration["FusoHorario"]);
             builder.Services.AddInfrastructure(builder.Configuration);
             builder.Services.AddHealthChecks().AddDbContextCheck<ApplicationDbContext>();
 
